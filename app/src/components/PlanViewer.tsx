@@ -26,6 +26,8 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { DayCard } from './DayCard';
 import { TodayBand } from './TodayBand';
 import { downloadCalendar } from '../lib/calendarExport';
+// PROTOTYPE (?variant=A|B|C) — throwaway P0-redesign plan-page variants. Dev-only.
+import { P0Prototype } from '../prototype/p0/P0Prototype';
 
 const parseWorkoutId = (id: string) => {
     const parts = id.split('-');
@@ -191,6 +193,33 @@ export const PlanViewer = () => {
         const { week, day } = parseWorkoutId(activeId);
         return validSchedule.weeks[week]?.workouts[day];
     })() : null;
+
+    // PROTOTYPE gate — mount only in dev builds with ?variant= present.
+    // Runs after all hooks above; falls through to the real viewer until the
+    // guarded schedule exists, then swaps the whole page ordering.
+    const showP0Prototype =
+        import.meta.env.DEV &&
+        new URLSearchParams(window.location.search).get('variant') !== null;
+    if (showP0Prototype && validSchedule) {
+        const protoPlanName = plan?.name || planInfo?.name || validSchedule.originalPlan?.name || 'Training plan';
+        const protoVolumes = validSchedule.weeks.map((w) => calculateWeeklyVolume(w, units).average);
+        return (
+            <P0Prototype
+                mode="plan"
+                planProps={{
+                    schedule: validSchedule,
+                    planName: protoPlanName,
+                    planType: plan?.type || planInfo?.type || 'Marathon',
+                    units,
+                    paces: paces || undefined,
+                    equivalents: equivalents || undefined,
+                    raceInput,
+                    peakVolume: Math.round(Math.max(...protoVolumes, 0)),
+                    actualVolumes,
+                }}
+            />
+        );
+    }
 
     if (loading) return (
         <div className="flex items-center justify-center py-20" role="status" aria-label="Loading training plan">

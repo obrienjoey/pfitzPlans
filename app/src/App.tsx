@@ -4,6 +4,8 @@ import { format, parseISO, isValid, startOfDay, addWeeks, addDays } from 'date-f
 import { usePlanStore } from './store/usePlanStore';
 import { Header } from './components/Header';
 import { LandingHero } from './components/LandingHero';
+// PROTOTYPE (?variant=A|B|C) — throwaway P0-redesign landing variants. Dev-only.
+import { P0Prototype } from './prototype/p0/P0Prototype';
 import { PlanSelector } from './components/PlanSelector';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AVAILABLE_PLANS } from './config';
@@ -168,6 +170,11 @@ function App() {
 
         <main className="container mx-auto px-4 py-8 max-w-5xl w-full min-w-0 overflow-x-clip">
           {!raceDate ? (
+            import.meta.env.DEV && searchParams.get('variant') !== null ? (
+              <div className="w-full mt-6 sm:mt-10 min-w-0">
+                <P0Prototype mode="landing" />
+              </div>
+            ) : (
             <div className="w-full max-w-4xl mx-auto mt-6 sm:mt-10 min-w-0">
               <LandingHero defaultDate={defaultDate} />
 
@@ -182,6 +189,7 @@ function App() {
 
               <PlanSelector selectedId={selectedPlanId} onSelect={setPlanId} />
             </div>
+            )
           ) : (
             <Suspense fallback={<PlanViewerFallback />}>
               <PlanViewer />
