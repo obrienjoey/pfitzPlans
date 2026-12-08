@@ -113,9 +113,12 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
     // Past weeks collapse behind a disclosure so the page stays scannable
     // mid-season; future weeks always stay visible for planning ahead.
     // No current week (plan entirely past/future) = nothing collapses.
+    // The peak week is never collapsed — it is the chart's reference point,
+    // and hiding it inside "Earlier weeks" would hide the point of the chart.
     const splitAt = currentIndex > 0 ? Math.max(0, currentIndex - 2) : 0;
-    const pastWeeks = chartData.slice(0, splitAt);
-    const visibleWeeks = chartData.slice(splitAt);
+    const isCollapsed = (idx: number) => idx < splitAt && idx !== peakWeekIndex;
+    const pastWeeks = chartData.filter((_, idx) => isCollapsed(idx));
+    const visibleWeeks = chartData.filter((_, idx) => !isCollapsed(idx));
 
     const jumpToWeek = (weekIdx: number) => {
         const reduced = typeof window !== 'undefined'
@@ -133,11 +136,11 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
         const isPeak = index === peakWeekIndex;
         const isRaceWeek = data.weeksToGoal === 1;
         const deltaLabel = index === 0
-            ? (isRaceWeek ? 'RACE' : 'start')
-            : isTaper ? `${delta} taper` : `${delta > 0 ? '+' : ''}${delta}`;
+            ? 'first week'
+            : `${delta > 0 ? '+' : ''}${delta} vs prev${isTaper ? ' · taper' : ''}`;
         const flags = [
-            ...(isPeak ? ['PEAK'] : []),
-            ...(isRaceWeek && index !== 0 ? ['RACE'] : []),
+            ...(isPeak ? ['peak'] : []),
+            ...(isRaceWeek && index !== 0 ? ['race week'] : []),
         ];
 
         return (
@@ -160,17 +163,17 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
                             </span>
                         </span>
                         <span className="block font-data text-[10px] text-pencil mt-1 truncate">
-                            {data.isCurrentWeek ? '· this week ' : ''}LR {Math.round(data.longRun)} · Q {Math.round(data.quality)}
+                            {data.isCurrentWeek ? 'This week · ' : ''}Long run {Math.round(data.longRun)} · Quality {Math.round(data.quality)}
                             {data.actual != null && data.actual > 0 && (
                                 <span className="text-marker font-bold" data-logged-marker={`W${data.weekNumber}`}> · {data.actual} logged</span>
                             )}
                         </span>
                     </span>
-                    <span className="flex-none text-right">
-                        <span className="font-data font-bold text-base text-ink">
+                    <span className="flex-none text-right w-[104px]">
+                        <span className="font-data font-bold text-base text-ink whitespace-nowrap">
                             {Math.round(data.volume)}<span className="text-[10px] text-pencil font-normal"> {units}</span>
                         </span>
-                        <span className={`block font-data text-[10px] font-bold ${isPeak ? 'text-marker' : 'text-pencil'}`}>
+                        <span className={`block font-data text-[10px] leading-tight font-bold ${isPeak ? 'text-marker' : 'text-pencil'}`}>
                             {deltaLabel}{flags.length > 0 && ` · ${flags.join(' · ')}`}
                         </span>
                     </span>
@@ -178,12 +181,12 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
                 {open && (
                     <div className="pb-3 pl-[52px] pr-1 flex items-center gap-3">
                         <p className="text-xs text-pencil flex-1 max-w-[68ch]">
-                            Long run {Math.round(data.longRun)}{units} · Workout miles {Math.round(data.quality)}{units}
-                            {data.actual != null ? ` · Logged ${data.actual}${units}` : ''}
+                            Long run {Math.round(data.longRun)} {units} · Quality workouts {Math.round(data.quality)} {units}
+                            {data.actual != null ? ` · Logged ${data.actual} ${units}` : ''}
                         </p>
                         <button
                             onClick={() => jumpToWeek(index)}
-                            className="px-3 py-2 bg-ink text-paper font-data text-[11px] font-bold uppercase tracking-wider min-h-[44px]"
+                            className="px-3 py-2 bg-ink text-paper font-data text-[11px] font-bold min-h-[44px]"
                         >
                             Open week
                         </button>
@@ -201,32 +204,34 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4 border-b border-rule pb-4">
                 <div>
-                    <h3 className="font-display font-semibold uppercase text-xl text-ink tracking-wide">
+                    <h3 className="font-display font-semibold text-xl text-ink">
                         Weekly volume
                     </h3>
-                    <p className="text-xs text-pencil mt-0.5">Select a row to open that week</p>
+                    <p className="text-xs text-pencil mt-0.5">
+                        Select a row for details, then open that week. Bars scale to the peak week ({Math.round(maxVolume)} {units}).
+                    </p>
                 </div>
 
-                {/* Legend — ink / pencil / marker only, matching the logbook system */}
-                <div className="flex items-center gap-3 flex-wrap font-data text-[10px] uppercase tracking-wider text-pencil">
+                {/* Legend in bar order (left→right): aerobic, long run, quality */}
+                <div className="flex items-center gap-3 flex-wrap text-[11px] text-pencil">
                     <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-none bg-marker" />
-                        <span className="text-ink">Quality</span>
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-none bg-ink" />
-                        <span className="text-ink">Long run</span>
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-none bg-pencil/40" />
+                        <span className="w-2.5 h-2.5 rounded-none bg-pencil/40" aria-hidden="true" />
                         <span>Aerobic</span>
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-none bg-ink" aria-hidden="true" />
+                        <span>Long run</span>
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-none bg-marker" aria-hidden="true" />
+                        <span>Quality</span>
                     </span>
                 </div>
             </div>
 
             {pastWeeks.length > 0 && (
                 <details className="border-b border-rule mb-1">
-                    <summary className="font-data text-[11px] uppercase tracking-wider text-pencil cursor-pointer min-h-[44px] flex items-center">
+                    <summary className="text-[11px] font-semibold text-pencil cursor-pointer min-h-[44px] flex items-center">
                         Earlier weeks (W{pastWeeks[0]?.weekNumber}–W{pastWeeks[pastWeeks.length - 1]?.weekNumber})
                     </summary>
                     <div className="divide-y divide-rule">

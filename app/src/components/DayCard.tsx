@@ -131,14 +131,72 @@ const DayCardContent = ({
         setExpanded(v => !v);
     };
 
-    // Row-level drag: dnd-kit MouseSensor requires 10px movement before a drag
-    // starts, so plain clicks still expand the row while drags reschedule.
-    const wrapperProps = setNodeRef ? { ref: setNodeRef, style, ...attributes, ...listeners } : {};
+    // Drag lives on the grip handle only (attributes/listeners below), NOT on the
+    // whole row: the row itself is a real expand <button> below, so keyboard users
+    // activate it natively and pointer users never start a drag by clicking.
+    // dnd-kit attributes carry role/tabIndex for the keyboard sensor — they belong
+    // on the grip activator, not on a wrapper containing other buttons.
+    const rowMain = (
+        <>
+            {/* Date with neat pen circle for today */}
+            <span className="w-14 flex-none flex items-center">
+                <span className={clsx(
+                    "font-data text-[11px] tracking-wide relative inline-block px-1 py-0.5",
+                    isToday ? "text-marker font-bold" : "text-pencil"
+                )}>
+                    {isToday && (
+                        <span aria-hidden="true" className="pen-circle pointer-events-none absolute inset-0 -m-0.5" />
+                    )}
+                    {new Date(displayDate).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })}
+                </span>
+            </span>
+
+            {/* Title */}
+            <span className="flex-1 min-w-0 flex flex-col justify-center gap-0.5 text-left">
+                <span className="flex items-baseline gap-2 min-w-0">
+                    <span
+                        className={clsx(
+                            "text-sm truncate block",
+                            status === 'skipped' && "line-through opacity-60"
+                        )}
+                        style={{
+                            color: isRest ? 'var(--pencil)' : 'var(--ink)',
+                            fontStyle: isRest ? 'italic' : undefined,
+                            borderLeft: !isRest ? `2px solid var(--ink)` : undefined,
+                            paddingLeft: !isRest ? 6 : 0,
+                            fontWeight: isRaceDayCard ? 700 : undefined,
+                        }}
+                    >
+                        {displayTitle}
+                    </span>
+                    {isRaceDayCard && (
+                        <span className="text-marker font-data text-[10px] font-bold flex-none">Race</span>
+                    )}
+                </span>
+                {workout.description && (
+                    <span
+                        className={clsx(
+                            "text-xs text-pencil truncate block",
+                            status === 'skipped' && "line-through opacity-60"
+                        )}
+                    >
+                        {formatPlanLabel(workout.description, units)}
+                    </span>
+                )}
+                {paceString && !isRest && zone && (
+                    <span className="lg:hidden font-data text-[11px] text-ink truncate block">
+                        {paceString} <span className="text-pencil">/{units}</span>
+                    </span>
+                )}
+            </span>
+        </>
+    );
 
     return (
         <div
             id={id}
-            {...wrapperProps}
+            ref={setNodeRef}
+            style={style}
             className={clsx(
                 "group border-b border-rule last:border-b-0 select-none transition-all duration-150 relative",
                 isRest && "text-pencil",
@@ -155,70 +213,33 @@ const DayCardContent = ({
 
             {/* Floating swap target badge */}
             {isOver && !isActive && (
-                <div className="absolute right-3 top-2 bg-ink text-paper font-data text-[9px] font-bold uppercase px-2 py-0.5 shadow z-10">
-                    ▼ SWAP WORKOUT HERE ▼
+                <div className="absolute right-3 top-2 bg-ink text-paper font-data text-[10px] font-bold px-2 py-0.5 shadow z-10" aria-hidden="true">
+                    Drop to swap workout here
                 </div>
             )}
 
-            {/* Header row */}
-            <div
-                onClick={expandable ? toggleExpand : undefined}
-                className={clsx(
-                    "relative flex items-center gap-3 px-3 sm:px-4 py-2 min-h-[44px] hover:bg-ink/[0.02] transition-colors",
-                    expandable && "cursor-pointer"
-                )}
-            >
-                {/* Date with neat pen circle for today */}
-                <div className="w-14 flex-none flex items-center">
-                    <span className={clsx(
-                        "font-data text-[11px] uppercase tracking-wider relative inline-block px-1 py-0.5",
-                        isToday ? "text-marker font-bold" : "text-pencil"
-                    )}>
-                        {isToday && (
-                            <span aria-hidden="true" className="pen-circle pointer-events-none absolute inset-0 -m-0.5" />
-                        )}
-                        {new Date(displayDate).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })}
-                    </span>
-                </div>
-
-                {/* Title */}
-                <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
-                    <div className="flex items-baseline gap-2 min-w-0">
-                        <h4
-                            className={clsx(
-                                "text-sm truncate",
-                                status === 'skipped' && "line-through opacity-60"
-                            )}
-                            style={{
-                                color: isRest ? 'var(--pencil)' : 'var(--ink)',
-                                fontStyle: isRest ? 'italic' : undefined,
-                                borderLeft: !isRest ? `2px solid var(--ink)` : undefined,
-                                paddingLeft: !isRest ? 6 : 0,
-                                fontWeight: isRaceDayCard ? 700 : undefined,
-                            }}
-                        >
-                            {displayTitle}
-                        </h4>
-                        {isRaceDayCard && (
-                            <span className="text-marker font-data text-[10px] uppercase font-bold flex-none">Race</span>
-                        )}
+            {/* Header row — expand is a real button (keyboard + screen-reader native);
+                rest rows are inert text. The sortable wrapper above is only the
+                drag transform target; the grip button below is the activator. */}
+            <div className="relative flex items-center gap-3 px-3 sm:px-4 py-2 min-h-[44px]">
+                {expandable ? (
+                    <button
+                        type="button"
+                        onClick={toggleExpand}
+                        aria-expanded={expanded}
+                        aria-label={`${expanded ? 'Hide' : 'Show'} details for ${displayTitle} on ${new Date(displayDate).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}`}
+                        className="flex-1 min-w-0 flex items-center gap-3 text-left self-stretch -my-2 py-2 rounded-none cursor-pointer hover:bg-ink/[0.02] transition-colors"
+                    >
+                        {rowMain}
+                        <span aria-hidden="true" className={clsx("flex-none text-pencil text-[10px] transition-transform duration-200", expanded && "rotate-90")}>
+                            ▸
+                        </span>
+                    </button>
+                ) : (
+                    <div className="flex-1 min-w-0 flex items-center gap-3 self-stretch -my-2 py-2">
+                        {rowMain}
                     </div>
-                    {workout.description && (
-                        <p
-                            className={clsx(
-                                "text-xs text-pencil truncate",
-                                status === 'skipped' && "line-through opacity-60"
-                            )}
-                        >
-                            {formatPlanLabel(workout.description, units)}
-                        </p>
-                    )}
-                    {paceString && !isRest && zone && (
-                        <p className="lg:hidden font-data text-[11px] text-ink truncate">
-                            {paceString} <span className="text-pencil">/{units}</span>
-                        </p>
-                    )}
-                </div>
+                )}
 
                 {/* Distance & Action triggers */}
                 <div className="flex-none flex items-center gap-3">
@@ -234,14 +255,17 @@ const DayCardContent = ({
                     )}>
                         {workout.distance ? formatDistance(workout.distance, units) : '—'}
                     </span>
-                    {weekIndex !== undefined && dayIndex !== undefined && (
+                    {weekIndex !== undefined && dayIndex !== undefined && !isRest && (
                         <div className="relative shrink-0">
                             <button
+                                type="button"
                                 onClick={toggleMenu}
                                 onMouseDown={(e) => e.stopPropagation()}
                                 className="w-11 h-11 -m-3 flex items-center justify-center rounded-full group/status"
                                 title="Mark workout status"
                                 aria-label="Mark workout status"
+                                aria-haspopup="menu"
+                                aria-expanded={menuOpen}
                             >
                                 <span
                                     className={clsx(
@@ -260,26 +284,34 @@ const DayCardContent = ({
                             </button>
                             {menuOpen && (
                                 <div
+                                    role="menu"
+                                    aria-label="Mark workout status"
                                     onMouseDown={(e) => e.stopPropagation()}
                                     className="absolute right-0 top-8 z-30 w-32 bg-card border border-rule shadow-2xl p-1 flex flex-col gap-0.5 animate-in"
                                 >
-                                    <button onClick={(e) => selectStatus('completed', e)} className="px-2.5 py-2 min-h-[44px] text-[11px] font-bold text-ink hover:bg-ink/5 font-data text-left">✓ Completed</button>
-                                    <button onClick={(e) => selectStatus('modified', e)} className="px-2.5 py-2 min-h-[44px] text-[11px] font-bold text-marker hover:bg-marker/10 font-data text-left">✎ Modified</button>
-                                    <button onClick={(e) => selectStatus('skipped', e)} className="px-2.5 py-2 min-h-[44px] text-[11px] font-bold text-pencil hover:bg-ink/5 font-data text-left">✗ Skipped</button>
+                                    <button type="button" role="menuitem" onClick={(e) => selectStatus('completed', e)} className="px-2.5 py-2 min-h-[44px] text-[11px] font-bold text-ink hover:bg-ink/5 font-data text-left">✓ Completed</button>
+                                    <button type="button" role="menuitem" onClick={(e) => selectStatus('modified', e)} className="px-2.5 py-2 min-h-[44px] text-[11px] font-bold text-marker hover:bg-marker/10 font-data text-left">✎ Modified</button>
+                                    <button type="button" role="menuitem" onClick={(e) => selectStatus('skipped', e)} className="px-2.5 py-2 min-h-[44px] text-[11px] font-bold text-pencil hover:bg-ink/5 font-data text-left">✗ Skipped</button>
                                     {status !== 'none' && (
-                                        <button onClick={(e) => selectStatus('none', e)} className="px-2.5 py-2 min-h-[44px] text-[11px] font-bold text-marker border-t border-rule mt-0.5 font-data text-left">↺ Clear</button>
+                                        <button type="button" role="menuitem" onClick={(e) => selectStatus('none', e)} className="px-2.5 py-2 min-h-[44px] text-[11px] font-bold text-marker border-t border-rule mt-0.5 font-data text-left">↺ Clear</button>
                                     )}
                                 </div>
                             )}
                         </div>
                     )}
-                    <span
-                        className="flex-none w-6 h-6 rounded flex items-center justify-center text-pencil cursor-grab active:cursor-grabbing hover:text-ink active:scale-125 active:bg-marker/10 active:text-marker transition-all touch-none"
+                    {/* The one true drag activator: mouse/touch drag and dnd-kit
+                        keyboard pickup (focus grip, Space to lift, arrows to move)
+                        both start here — and nowhere else on the row. */}
+                    <button
+                        type="button"
+                        {...attributes}
+                        {...listeners}
+                        className="flex-none w-9 h-9 -my-1 rounded flex items-center justify-center text-pencil cursor-grab active:cursor-grabbing hover:text-ink active:scale-125 active:bg-marker/10 active:text-marker transition-all touch-none"
                         title="Drag to reschedule"
-                        aria-hidden="true"
+                        aria-label={`Drag to reschedule ${displayTitle}. Press Space to pick up, arrow keys to move, Space to drop.`}
                     >
                         <GripIcon />
-                    </span>
+                    </button>
                 </div>
             </div>
 
@@ -292,8 +324,8 @@ const DayCardContent = ({
                                 className="w-2.5 h-2.5 rounded-full flex-none"
                                 style={{ backgroundColor: zc ?? 'var(--pencil)' }}
                             />
-                            <span className="font-data text-xs font-bold uppercase tracking-wider text-ink">
-                                {zone || 'Workout Target'}
+                            <span className="font-data text-xs font-bold text-ink">
+                                {zone || 'Workout target'}
                             </span>
                             {paceString && (
                                 <span className="font-data text-xs font-bold px-2 py-0.5 bg-card border border-rule text-ink">
@@ -319,8 +351,8 @@ const DayCardContent = ({
                     {/* Fast logging controls inside the docket */}
                     {weekIndex !== undefined && dayIndex !== undefined && (
                         <div className="flex items-center gap-2 mt-3 pt-2.5 border-t border-rule/60">
-                            <span className="font-data text-[10px] uppercase text-pencil tracking-wider mr-1">Log:</span>
-                            <button
+                            <span className="text-[11px] font-semibold text-pencil mr-1">Log:</span>
+                            <button type="button"
                                 onClick={() => setWorkoutStatus(weekIndex, dayIndex, 'completed')}
                                 className={clsx(
                                     "px-2 py-1 text-[11px] font-data font-bold border transition-colors",
@@ -331,7 +363,7 @@ const DayCardContent = ({
                             >
                                 ✓ Completed
                             </button>
-                            <button
+                            <button type="button"
                                 onClick={() => setWorkoutStatus(weekIndex, dayIndex, 'modified')}
                                 className={clsx(
                                     "px-2 py-1 text-[11px] font-data font-bold border transition-colors",
@@ -342,7 +374,7 @@ const DayCardContent = ({
                             >
                                 ✎ Modified
                             </button>
-                            <button
+                            <button type="button"
                                 onClick={() => setWorkoutStatus(weekIndex, dayIndex, 'skipped')}
                                 className={clsx(
                                     "px-2 py-1 text-[11px] font-data font-bold border transition-colors",
@@ -354,7 +386,7 @@ const DayCardContent = ({
                                 ✗ Skipped
                             </button>
                             {status !== 'none' && (
-                                <button
+                                <button type="button"
                                     onClick={() => setWorkoutStatus(weekIndex, dayIndex, 'none')}
                                     className="ml-auto text-[10px] font-data text-pencil hover:text-marker"
                                 >

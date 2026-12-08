@@ -49,8 +49,8 @@ describe('Header and TimeInput consistency', () => {
         const datePickerModal = screen.getByRole('dialog', { name: /choose a date/i });
         expect(datePickerModal).toBeInTheDocument();
 
-        // Select a date day
-        const day15 = screen.getByRole('button', { name: '15' });
+        // Select a date day (buttons carry full accessible dates, e.g. "Thursday, October 15, 2026")
+        const day15 = screen.getByRole('button', { name: /October 15/ });
         fireEvent.mouseDown(day15);
         fireEvent.click(day15);
 
@@ -59,7 +59,8 @@ describe('Header and TimeInput consistency', () => {
         expect(screen.getByRole('dialog', { name: /my plan and paces settings/i })).toBeInTheDocument();
 
         // Find TimeInput inside mobile drawer and click it
-        const timeInput = within(drawer).getByRole('textbox', { name: /race result time/i });
+        // (named by its visible "Finish time" label inside the shared calibration form)
+        const timeInput = within(drawer).getByRole('textbox', { name: /finish time/i });
         fireEvent.mouseDown(timeInput);
         fireEvent.click(timeInput);
 

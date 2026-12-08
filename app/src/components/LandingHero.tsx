@@ -2,8 +2,7 @@ import { useMemo } from 'react';
 import { usePlanStore } from '../store/usePlanStore';
 import { calculateTrainingPaces, formatTime, formatTimeHMS, parseTimeString } from '../lib/paceCalculator';
 import { KM_PER_MILE } from '../lib/constants';
-import { TimeInput } from './TimeInput';
-import { DatePicker } from './DatePicker';
+import { CalibrationForm } from './CalibrationForm';
 
 interface LandingHeroProps {
     defaultDate: Date;
@@ -14,7 +13,7 @@ interface LandingHeroProps {
  *
  * Subject: Pfitzinger-based training plans (5K → Marathon).
  * Audience: self-coached runners who own the books and log miles.
- * Job: get them calibrated (recent result + race day + plan) and building.
+ * Job: get them calibrated (plan, recent result, race day, units) and building.
  *
  * Signature: a live pace band — the paper wrist strip marathoners cut out
  * and wear on race day — recomputed from the benchmark input. One tactile
@@ -43,20 +42,6 @@ export const LandingHero = ({ defaultDate }: LandingHeroProps) => {
         }
     }, [raceInput, planInfo?.type]);
 
-    const setRaceInputDistance = (distance: '5K' | '10K' | '15K' | 'Half Marathon' | 'Marathon') => {
-        const state = usePlanStore.getState();
-        state.setRaceInput(
-            state.raceInput ? { ...state.raceInput, distance } : { distance, time: '45:00' },
-        );
-    };
-
-    const setRaceInputTime = (time: string) => {
-        const state = usePlanStore.getState();
-        state.setRaceInput(
-            state.raceInput ? { ...state.raceInput, time } : { distance: '10K', time },
-        );
-    };
-
     const buildSchedule = () => {
         usePlanStore.getState().setRaceDate(raceDate || defaultDate);
     };
@@ -74,11 +59,8 @@ export const LandingHero = ({ defaultDate }: LandingHeroProps) => {
 
     return (
         <div className="w-full max-w-4xl mx-auto mt-2 sm:mt-6 min-w-0 max-w-full">
-            {/* Provenance eyebrow — encodes the true source, not decoration */}
-            <p
-                className="font-data text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-pencil animate-slide-up"
-            >
-                Advanced Marathoning · Faster Road Racing · Pfitzinger / Douglas
+            <p className="text-sm text-pencil animate-slide-up">
+                Plans from <em>Advanced Marathoning</em> and <em>Faster Road Racing</em>, by Pfitzinger, Douglas and Latter.
             </p>
 
             <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 mt-4 items-start min-w-0">
@@ -86,7 +68,8 @@ export const LandingHero = ({ defaultDate }: LandingHeroProps) => {
                 <div className="animate-slide-up min-w-0 max-w-full" style={{ animationDelay: '60ms' }}>
                     <h2 data-testid="landing-thesis" className="font-display font-bold uppercase text-[2.6rem] min-[400px]:text-5xl sm:text-6xl leading-[0.92] tracking-wide text-ink text-balance max-w-full">
                         Train from what{' '}
-                        <span className="pen-circle inline-block px-2 -mx-1 whitespace-nowrap">
+                        <span className="relative inline-block whitespace-nowrap ml-2 -mr-2">
+                            <span aria-hidden="true" className="pen-circle pointer-events-none absolute inset-0 -m-0.5" />
                             you&rsquo;ve run
                         </span>
                     </h2>
@@ -95,81 +78,41 @@ export const LandingHero = ({ defaultDate }: LandingHeroProps) => {
                         workout with pace targets dated to your race day.
                     </p>
 
-                    {/* Calibration — parallel inputs, so no 01/02/03 sequence markers */}
+                    {/* Calibration — the shared form: plan, result, race day, units */}
                     <div className="mt-6 border border-rule bg-card p-4 sm:p-5 shadow-sm min-w-0 max-w-full">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
-                            <div className="min-w-0 max-w-full">
-                                <label
-                                    htmlFor="landing-bench-dist"
-                                    className="block font-data text-[10px] uppercase font-bold tracking-[0.14em] text-pencil mb-1.5"
-                                >
-                                    Recent result
-                                </label>
-                                <select
-                                    id="landing-bench-dist"
-                                    value={raceInput?.distance || '10K'}
-                                    onChange={(e) =>
-                                        setRaceInputDistance(
-                                            e.target.value as '5K' | '10K' | '15K' | 'Half Marathon' | 'Marathon',
-                                        )
-                                    }
-                                    className="w-full max-w-full truncate bg-paper border border-rule hover:border-pencil/60 px-3 py-2 text-sm font-data text-ink focus:ring-2 focus:ring-marker/60 outline-none transition-colors rounded-none"
-                                >
-                                    <option>5K</option>
-                                    <option>10K</option>
-                                    <option>15K</option>
-                                    <option>Half Marathon</option>
-                                    <option>Marathon</option>
-                                </select>
-                            </div>
-                            <div className="min-w-0 max-w-full">
-                                <span
-                                    id="landing-bench-time-label"
-                                    className="block font-data text-[10px] uppercase font-bold tracking-[0.14em] text-pencil mb-1.5"
-                                >
-                                    Finish time
-                                </span>
-                                <TimeInput
-                                    value={raceInput?.time || ''}
-                                    onChange={setRaceInputTime}
-                                    raceDistance={raceInput?.distance}
-                                    className="w-full max-w-full min-w-0 text-sm"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 mt-3 items-end min-w-0">
-                            <div className="min-w-0 max-w-full">
-                                <span
-                                    id="landing-date-label"
-                                    className="block font-data text-[10px] uppercase font-bold tracking-[0.14em] text-pencil mb-1.5"
-                                >
-                                    Race day
-                                </span>
-                                <DatePicker
-                                    value={raceDate || defaultDate}
-                                    onChange={(d) => usePlanStore.getState().setRaceDate(d)}
-                                    placeholder="YYYY-MM-DD"
-                                    className="w-full max-w-full min-w-0 text-sm"
-                                />
-                            </div>
+                        <CalibrationForm
+                            idPrefix="landing"
+                            size="regular"
+                            dateValue={raceDate || defaultDate}
+                            onDateChange={(d) => usePlanStore.getState().setRaceDate(d)}
+                        />
+                        <div className="flex flex-col gap-2 mt-4">
                             <button
                                 onClick={buildSchedule}
-                                className="w-full max-w-full sm:w-auto py-2.5 px-6 min-h-[44px] bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-data font-bold text-sm uppercase tracking-[0.12em] transition-colors rounded-none whitespace-normal min-[400px]:whitespace-nowrap"
+                                aria-label={planInfo ? `Build my schedule for ${planInfo.name}` : 'Build my schedule'}
+                                className="w-full sm:w-auto py-2.5 px-6 min-h-[44px] bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-data font-bold text-sm transition-colors rounded-none whitespace-normal min-[400px]:whitespace-nowrap"
                             >
                                 Build my schedule
                             </button>
+                            <p aria-live="polite" className="text-xs text-pencil min-w-0">
+                                {planInfo ? (
+                                    <>Selected: <strong className="text-ink">{planInfo.name}</strong></>
+                                ) : (
+                                    'Choose a schedule below'
+                                )}
+                            </p>
                         </div>
                     </div>
 
-                    <p className="font-data text-[11px] text-pencil mt-3 tracking-wide">
-                        Offline-ready · Shareable link · Exports to calendar
+                    <p className="text-[13px] text-pencil mt-3">
+                        Works offline. Your link carries this setup, and the finished plan exports to your calendar.
                     </p>
                 </div>
 
                 {/* Signature: live pace band */}
                 <figure
-                    className="lg:pt-2 animate-slide-up min-w-0 max-w-full"
+                    id="pace-band"
+                    className="lg:pt-2 animate-slide-up min-w-0 max-w-full scroll-mt-24"
                     style={{ animationDelay: '140ms' }}
                     aria-label="Live pace band preview"
                 >
@@ -178,11 +121,11 @@ export const LandingHero = ({ defaultDate }: LandingHeroProps) => {
                             <div className="h-1.5 bg-marker" aria-hidden="true" />
                             <div className="px-4 sm:px-5 pt-3 pb-4 min-w-0">
                                 <div className="flex items-baseline justify-between gap-3 min-w-0">
-                                    <figcaption className="font-data text-[10px] uppercase font-bold tracking-[0.16em] text-pencil truncate min-w-0">
-                                        Pace band · cut here
+                                    <figcaption className="font-data text-[11px] font-semibold text-pencil truncate min-w-0">
+                                        Pace band — cut here
                                     </figcaption>
-                                    <span className="font-data text-[10px] uppercase tracking-[0.16em] text-marker font-bold whitespace-nowrap shrink-0">
-                                        {planInfo ? `${planInfo.type} · ${planInfo.weeks} wk` : 'Select plan ↓'}
+                                    <span className="font-data text-[11px] text-marker font-bold whitespace-nowrap shrink-0">
+                                        {planInfo ? `${planInfo.type} · ${planInfo.weeks} wk` : 'Select a plan'}
                                     </span>
                                 </div>
 
@@ -215,21 +158,21 @@ export const LandingHero = ({ defaultDate }: LandingHeroProps) => {
                                                         key={s.label}
                                                         className={
                                                             s.isBase
-                                                                ? 'border border-marker bg-marker/5 px-2.5 py-2 min-w-0'
-                                                                : 'border border-rule bg-paper/60 px-2.5 py-2 min-w-0'
+                                                                ? 'border border-marker bg-marker/5 px-2 py-2 min-w-0 overflow-hidden'
+                                                                : 'border border-rule bg-paper/60 px-2 py-2 min-w-0 overflow-hidden'
                                                         }
                                                     >
                                                         <dt
                                                             className={
                                                                 s.isBase
-                                                                    ? 'font-data text-[10px] uppercase font-bold text-marker'
-                                                                    : 'font-data text-[10px] uppercase font-bold text-pencil'
+                                                                    ? 'font-data text-[10px] font-bold text-marker'
+                                                                    : 'font-data text-[10px] font-bold text-pencil'
                                                             }
                                                         >
                                                             {s.label}
                                                             {s.isBase ? ' ★' : ''}
                                                         </dt>
-                                                        <dd className="font-data font-bold text-base sm:text-lg text-ink tabular-nums leading-tight break-words">
+                                                        <dd className="font-data font-bold text-sm sm:text-base text-ink tabular-nums leading-tight whitespace-nowrap">
                                                             {formatTimeHMS(s.time)}
                                                         </dd>
                                                     </div>
@@ -248,7 +191,7 @@ export const LandingHero = ({ defaultDate }: LandingHeroProps) => {
                                                         ? `${formatTime(units === 'km' ? preview.paces['VO2 Max'].min : preview.paces['VO2 Max'].min * KM_PER_MILE)}/${units}`
                                                         : '—'}
                                                 </span>
-                                                <span className="hidden sm:inline">
+                                                <span className="hidden lg:inline">
                                                     {'  ·  '}worn on race day, earned in training
                                                 </span>
                                             </p>
@@ -266,11 +209,11 @@ export const LandingHero = ({ defaultDate }: LandingHeroProps) => {
                                 aria-hidden="true"
                             />
                         </div>
+                        <p className="font-data text-[11px] text-pencil mt-3 lg:pl-1">
+                            {planInfo ? planInfo.name : 'Choose a schedule below'} — every workout
+                            dated to your race.
+                        </p>
                     </div>
-                    <p className="font-data text-[11px] text-pencil mt-3 lg:pl-1">
-                        {planInfo ? planInfo.name : 'Choose a schedule below'} — every workout
-                        dated to your race.
-                    </p>
                 </figure>
             </div>
         </div>

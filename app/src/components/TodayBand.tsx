@@ -35,22 +35,24 @@ const formatFullDistance = (dist: Distance | undefined, units: 'mi' | 'km'): str
     return `${convertDistanceValue(dist[0], units)}–${convertDistanceValue(dist[1], units)} ${units}`;
 };
 
-// Short ribbon labels so 7 cells fit a 360px phone without mid-word cuts.
-// "General aerobic" → "Aerobic", "Marathon-pace run" → "MP", "Recovery" stays whole.
+// Short ribbon labels so 7 cells fit a 360px phone. Labels are deliberately
+// short words, never CSS-truncated mid-word: "General aerobic" → "Aero",
+// "Recovery" → "Rec", "Marathon-pace run" → "MP". Full titles stay in the
+// accessible name and title attribute.
 const ribbonLabel = (title: string): string => {
     const t = title.toLowerCase();
     if (t.includes('rest')) return 'Rest';
-    if (t.includes('recovery')) return 'Recovery';
-    if (t.includes('tune-up') || t.includes('tuneup')) return 'Tune-up';
+    if (t.includes('recovery')) return 'Rec';
+    if (t.includes('tune-up') || t.includes('tuneup')) return 'Tune';
     if (t.includes('goal race') || t === 'race') return 'Race';
     if (t.includes('marathon-pace') || t.includes('marathon pace') || t === 'mp') return 'MP';
-    if (t.includes('med-long')) return 'Med-long';
+    if (t.includes('med-long')) return 'Med';
     if (t.includes('long run')) return 'Long';
-    if (t.includes('gen-aerobic') || t.includes('general aerobic')) return 'Aerobic';
+    if (t.includes('gen-aerobic') || t.includes('general aerobic')) return 'Aero';
     if (t.includes('lt') || t.includes('lactate') || t.includes('threshold')) return 'LT';
     if (t.includes('vo2') || t.includes('vo₂') || t.includes('interval') || t.includes('speed')) return 'VO2';
-    if (t.includes('strides')) return 'Strides';
-    return title.length > 9 ? `${title.slice(0, 8).trim()}…` : title;
+    if (t.includes('strides')) return 'Stride';
+    return title.length > 5 ? `${title.slice(0, 5).trim()}` : title;
 };
 
 /**
@@ -112,7 +114,7 @@ export const TodayBand = ({
 
             <div className="p-4 sm:p-5">
                 <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                    <h3 className="font-data text-[10px] uppercase tracking-[0.18em] text-pencil">
+                    <h3 className="font-data text-[11px] font-semibold text-pencil">
                         This week{ctx.currentWeekNumber !== null ? ` · Week ${String(ctx.currentWeekNumber).padStart(2, '0')} of ${totalWeeks}` : ''}
                     </h3>
                     {onJump && (
@@ -140,12 +142,12 @@ export const TodayBand = ({
                                         title={`${title} · ${dayDist}`}
                                         className="w-full min-h-[44px] text-center border border-rule bg-paper py-2 px-1 relative transition-colors hover:border-pencil/60"
                                     >
-                                        <span className="block font-data text-[10px] uppercase text-ink/70">
+                                        <span className="block font-data text-[10px] text-ink/70">
                                             {format(day.date, 'EEE')}
                                         </span>
-                                        <span className="relative inline-block mt-1">
+                                        <span className="relative inline-block mt-1 px-1.5 py-0.5">
                                             {isToday && (
-                                                <span aria-hidden="true" className="pen-circle pointer-events-none absolute -inset-1" />
+                                                <span aria-hidden="true" className="pen-circle pointer-events-none absolute inset-0 -m-0.5" />
                                             )}
                                             <span className={`font-data font-bold text-sm ${isToday ? 'text-marker' : 'text-ink'}`}>
                                                 {ribbonDistance(day.distance, units) ?? '–'}

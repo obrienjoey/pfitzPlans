@@ -18,8 +18,9 @@
         --pencil: 95 95 95;
         --marker: 196 40 32;
         --rule: rgba(38, 38, 38, 0.12);
-        --grid: rgba(38, 38, 38, 0.1);
-        --grid-bold: rgba(38, 38, 38, 0.18);
+        /* Graph paper stays a ground, not the loudest element on the page. */
+        --grid: rgba(38, 38, 38, 0.05);
+        --grid-bold: rgba(38, 38, 38, 0.09);
         --chart-bar: #555555;
         --chart-bar-hover: #262626;
         --chart-current: #c42820;
@@ -36,8 +37,8 @@
            (4.5:1) on the dark card and paper grounds. */
         --marker: 240 100 90;
         --rule: rgba(232, 231, 228, 0.14);
-        --grid: rgba(232, 231, 228, 0.06);
-        --grid-bold: rgba(232, 231, 228, 0.1);
+        --grid: rgba(232, 231, 228, 0.04);
+        --grid-bold: rgba(232, 231, 228, 0.06);
         --chart-bar: #a3a3a3;
         --chart-bar-hover: #e8e7e4;
         --chart-current: #f0645a;
@@ -127,7 +128,9 @@
 }
 
 .animate-slide-up {
-    animation: slide-up 0.4s ease-out forwards;
+    /* backwards (not forwards): with staggered delays, elements must hold the
+       hidden first frame during the delay instead of flashing visible. */
+    animation: slide-up 0.4s ease-out backwards;
 }
 
 @keyframes sheet-slide-up {
@@ -185,4 +188,23 @@ input::-webkit-inner-spin-button {
 
 input[type=number] {
     -moz-appearance: textfield;
+}
+
+/* Print: the plan is a paper artifact — drop the graph-paper ground, screen
+   chrome (header/FAB/actions carry print:hidden), and let week sheets break
+   between weeks, not inside them. */
+@media print {
+    @page {
+        margin: 12mm;
+    }
+
+    body {
+        background-image: none !important;
+        background-color: #fff !important;
+    }
+
+    * {
+        animation: none !important;
+        transition: none !important;
+    }
 }

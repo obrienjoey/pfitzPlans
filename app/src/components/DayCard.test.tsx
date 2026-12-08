@@ -122,6 +122,44 @@ describe('DayCard Component', () => {
         expect(screen.getAllByText(/5:00.*5:30/).length).toBeGreaterThanOrEqual(1);
     });
 
+    it('exposes expansion as a real button with aria-expanded', () => {
+        render(
+            <DayCard
+                workout={defaultWorkout}
+                units="mi"
+                id="week-0-day-1"
+            />
+        );
+
+        const toggle = screen.getByRole('button', { name: /Show details for General Aerobic/i });
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+        fireEvent.click(toggle);
+        expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('renders no status trigger or expand button on rest days', () => {
+        const restWorkout: RenderedWorkout = {
+            title: 'Rest',
+            date: new Date('2026-06-08T00:00:00'),
+            dayOfWeek: 1,
+        };
+        render(
+            <DayCard
+                workout={restWorkout}
+                units="mi"
+                id="week-0-day-1"
+                weekIndex={0}
+                dayIndex={0}
+            />
+        );
+
+        expect(screen.queryByTitle('Mark workout status')).toBeNull();
+        expect(screen.queryByRole('button', { name: /details for Rest/i })).toBeNull();
+        // Dragging a rest day to swap with a workout is still possible via the grip.
+        expect(screen.getByTitle('Drag to reschedule')).toBeInTheDocument();
+    });
+
     it('keeps rest days inert to tap (no reveal)', () => {
         const restDesc = 'Rest or cross-train easily.';
         const restWorkout: RenderedWorkout = {

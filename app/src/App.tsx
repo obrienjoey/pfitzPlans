@@ -158,7 +158,7 @@ function App() {
               <LandingHero defaultDate={defaultDate} />
 
               <div className="border-t-2 border-ink pt-4 mt-10 mb-6">
-                <h2 className="font-display font-semibold uppercase text-2xl sm:text-3xl text-ink tracking-wide">
+                <h2 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
                   Choose your schedule
                 </h2>
                 <p className="text-pencil text-sm mt-1 max-w-[68ch]">

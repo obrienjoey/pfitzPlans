@@ -70,6 +70,36 @@ describe('MileageChart', () => {
         expect(screen.getByText('Open week')).toBeInTheDocument();
     });
 
+    it('keeps the peak week visible even when it falls in the collapsed range', () => {
+        vi.useFakeTimers();
+        try {
+            vi.setSystemTime(new Date('2026-07-10T12:00:00'));
+            const volumes = [20, 30, 18, 16, 14, 12, 10, 8];
+            const weeks: RenderedWeek[] = Array.from({ length: 8 }, (_, i) => {
+                const start = new Date(2026, 5, 1 + i * 7);
+                return {
+                    weekStart: start,
+                    weekEnd: new Date(start.getTime() + 6 * 864e5),
+                    weeksToGoal: 8 - i,
+                    weekNumber: i + 1,
+                    originalWeek: { workouts: [] },
+                    workouts: [
+                        { title: 'Easy Run', distance: volumes[i], date: start, dayOfWeek: 0 }
+                    ]
+                };
+            });
+
+            render(<MileageChart weeks={weeks} units="mi" />);
+            // Today is in W6 → W1/W3 collapse into the disclosure, but peak W2
+            // stays in the always-visible list with its flag.
+            expect(screen.getByText(/· peak/)).toBeInTheDocument();
+            expect(screen.getByText('W2').closest('details')).toBeNull();
+            expect(screen.getByText('W3').closest('details')).not.toBeNull();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('collapses past weeks behind a disclosure mid-plan', () => {
         vi.useFakeTimers();
         try {

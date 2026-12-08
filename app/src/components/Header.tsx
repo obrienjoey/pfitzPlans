@@ -2,14 +2,13 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { format } from 'date-fns';
 import { usePlanStore } from '../store/usePlanStore';
-import { DatePicker } from './DatePicker';
-import { TimeInput } from './TimeInput';
+import { CalibrationForm } from './CalibrationForm';
 import { ThemeToggle } from './ThemeToggle';
 
 /**
- * Header (Variant B: Minimalist Popover Hub)
- * Ultra-clean, distraction-free top bar featuring an interactive telemetry chip
- * that opens a focused training calibration card on desktop and a bottom drawer on mobile.
+ * Header — sticky bar with an interactive telemetry chip that opens the shared
+ * calibration form (plan, recent result, race day, units) as a popover on
+ * desktop and a bottom drawer on mobile.
  */
 
 /** Compact runner shorthand so the chip never truncates mid-word.
@@ -36,113 +35,13 @@ const shortPlanChip = (plan?: { name: string; type: string; weeks: number }): st
 
 /** "0:45:00" → "45:00" so the chip reads like a result, not a timestamp. */
 const shortTime = (t?: string): string => (t ?? '').replace(/^0:/, '');
-const CalibrationForm = () => {
-    const { selectedPlanId, setPlanId, raceDate, setRaceDate, availablePlans } = usePlanStore();
-    const units = usePlanStore(state => state.units);
-    const raceInput = usePlanStore(state => state.raceInput);
-
-    return (
-        <div className="space-y-4 text-left">
-            {/* Plan selector */}
-            <div>
-                <label htmlFor="header-plan-select" className="block font-data text-[10px] uppercase font-bold tracking-wider text-pencil mb-1">
-                    Plan
-                </label>
-                <select
-                    id="header-plan-select"
-                    value={selectedPlanId}
-                    onChange={(e) => setPlanId(e.target.value)}
-                    className="w-full bg-paper border border-rule hover:border-pencil/60 rounded-none px-3 py-2 text-xs font-data text-ink focus:ring-1 focus:ring-marker outline-none transition-colors"
-                >
-                    {availablePlans.map(plan => (
-                        <option key={plan.id} value={plan.id}>{plan.type} · {plan.name}</option>
-                    ))}
-                </select>
-            </div>
-
-            {/* Recent Race & Effort */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label htmlFor="header-bench-dist" className="block font-data text-[10px] uppercase font-bold tracking-wider text-pencil mb-1">
-                        Recent result
-                    </label>
-                    <select
-                        id="header-bench-dist"
-                        className="w-full bg-paper border border-rule hover:border-pencil/60 rounded-none px-3 py-2 text-xs font-data text-ink focus:ring-1 focus:ring-marker outline-none transition-colors"
-                        value={raceInput?.distance || '10K'}
-                        onChange={(e) => {
-                            const state = usePlanStore.getState();
-                            const val = e.target.value as '5K' | '10K' | '15K' | 'Half Marathon' | 'Marathon';
-                            state.setRaceInput(state.raceInput ? { ...state.raceInput, distance: val } : { distance: val, time: '45:00' });
-                        }}
-                    >
-                        <option>5K</option>
-                        <option>10K</option>
-                        <option>15K</option>
-                        <option>Half Marathon</option>
-                        <option>Marathon</option>
-                    </select>
-                </div>
-                <div>
-                    <label className="block font-data text-[10px] uppercase font-bold tracking-wider text-pencil mb-1">
-                        Finish time
-                    </label>
-                    <TimeInput
-                        value={raceInput?.time || ''}
-                        onChange={(val) => {
-                            const state = usePlanStore.getState();
-                            state.setRaceInput(state.raceInput ? { ...state.raceInput, time: val } : { distance: '10K', time: val });
-                        }}
-                        raceDistance={raceInput?.distance}
-                        className="w-full text-xs"
-                    />
-                </div>
-            </div>
-
-            {/* Race Date & Units */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label className="block font-data text-[10px] uppercase font-bold tracking-wider text-pencil mb-1">
-                        Race day
-                    </label>
-                    <DatePicker
-                        value={raceDate}
-                        onChange={setRaceDate}
-                        className="w-full text-xs"
-                        placeholder="Select Race Date"
-                    />
-                </div>
-                <div>
-                    <label className="block font-data text-[10px] uppercase font-bold tracking-wider text-pencil mb-1">
-                        Units
-                    </label>
-                    <div className="flex border border-rule bg-paper p-0.5">
-                        <button
-                            type="button"
-                            onClick={() => usePlanStore.getState().setUnits('mi')}
-                            className={`flex-1 py-1.5 font-data text-xs transition-colors ${units === 'mi' ? 'bg-ink text-paper font-bold' : 'text-pencil hover:text-ink'}`}
-                        >
-                            Miles (mi)
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => usePlanStore.getState().setUnits('km')}
-                            className={`flex-1 py-1.5 font-data text-xs transition-colors ${units === 'km' ? 'bg-ink text-paper font-bold' : 'text-pencil hover:text-ink'}`}
-                        >
-                            KM (km)
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
 
 export const Header = () => {
-    const { availablePlans } = usePlanStore();
-    const { selectedPlanId, raceDate } = usePlanStore();
-    const units = usePlanStore(state => state.units);
-    const raceInput = usePlanStore(state => state.raceInput);
+    const availablePlans = usePlanStore((s) => s.availablePlans);
+    const selectedPlanId = usePlanStore((s) => s.selectedPlanId);
+    const raceDate = usePlanStore((s) => s.raceDate);
+    const units = usePlanStore((s) => s.units);
+    const raceInput = usePlanStore((s) => s.raceInput);
     const [isOpen, setIsOpen] = useState(false);
 
     const popoverRef = useRef<HTMLDivElement>(null);
@@ -218,8 +117,7 @@ export const Header = () => {
     };
 
     const planInfo = availablePlans.find(p => p.id === selectedPlanId);
-    const formattedRaceDate = raceDate ? format(new Date(raceDate), 'MMM d, yyyy') : 'Set Race Date';
-
+    const formattedRaceDate = raceDate ? format(new Date(raceDate), 'MMM d, yyyy') : 'Set race date';
 
     // Mobile Bottom Sheet Portal
     const mobileSheet = isOpen ? createPortal(
@@ -251,28 +149,31 @@ export const Header = () => {
                 {/* Header */}
                 <div className="flex-none flex items-center justify-between border-b border-rule px-4 pb-3">
                     <div>
-                        <h2 className="font-display font-semibold uppercase text-xl text-ink leading-none">My plan & paces</h2>
-                        <p className="text-xs text-pencil font-data mt-0.5">Plan, race day, and recent result</p>
+                        <h2 className="font-display font-semibold text-xl text-ink leading-none">My plan &amp; paces</h2>
+                        <p className="text-xs text-pencil mt-0.5">Plan, race day, and recent result</p>
                     </div>
-                    <button
-                        onClick={() => { setIsOpen(false); setDragOffset(0); }}
-                        aria-label="Close settings"
-                        className="p-1.5 bg-paper hover:bg-paper/70 text-pencil hover:text-ink border border-rule transition-colors"
-                    >
-                        ✕
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                        <ThemeToggle />
+                        <button
+                            onClick={() => { setIsOpen(false); setDragOffset(0); }}
+                            aria-label="Close settings"
+                            className="p-1.5 bg-paper hover:bg-paper/70 text-pencil hover:text-ink border border-rule transition-colors min-w-[36px] min-h-[36px]"
+                        >
+                            ✕
+                        </button>
+                    </div>
                 </div>
 
                 {/* Content */}
                 <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4">
-                    <CalibrationForm />
+                    <CalibrationForm idPrefix="header-mobile" size="compact" datePlaceholder="Select Race Date" />
                 </div>
 
                 {/* Pinned Apply Button */}
                 <div className="flex-none px-4 py-4 border-t border-rule bg-card">
                     <button
                         onClick={() => { setIsOpen(false); setDragOffset(0); }}
-                        className="w-full py-3 bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-bold font-data text-xs uppercase tracking-wider transition-colors"
+                        className="w-full py-3 bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-bold font-data text-sm transition-colors"
                     >
                         Done
                     </button>
@@ -284,21 +185,21 @@ export const Header = () => {
 
     return (
         <>
-            <header className="sticky top-0 z-50 backdrop-blur bg-paper/90 border-b border-rule transition-colors text-left">
+            <header className="sticky top-0 z-50 backdrop-blur bg-paper/90 border-b border-rule transition-colors text-left print:hidden">
                 <div className="container mx-auto px-4 py-3 flex items-center justify-between gap-3 sm:gap-4 max-w-5xl min-w-0 w-full">
                     {/* Brand Logo & Title */}
                     <div className="flex items-center gap-2.5 shrink-0 min-w-0">
                         <img
                             src="pwa-512x512.png"
-                            alt="Logo"
+                            alt=""
                             className="w-8 h-8 object-cover"
                         />
                         <div>
                             <h1 className="font-display font-bold uppercase text-xl sm:text-2xl tracking-wide text-ink leading-none">
                                 RacePlans
                             </h1>
-                            <p className="text-[10px] text-pencil font-data uppercase tracking-wider hidden sm:block">
-                                Interactive Training Log
+                            <p className="text-[11px] text-pencil hidden sm:block">
+                                Interactive training log
                             </p>
                         </div>
                     </div>
@@ -311,15 +212,15 @@ export const Header = () => {
                             aria-expanded={isOpen}
                             aria-label={`Open plan settings. Current: ${planInfo ? planInfo.name : 'no plan'}, ${raceInput?.distance} ${raceInput?.time}, ${formattedRaceDate}`}
                             title={planInfo ? planInfo.name : 'Select plan'}
-                            className={`group relative flex items-center gap-2 sm:gap-3 px-3 py-2 sm:px-3.5 border transition-all duration-200 text-left bg-card min-w-0 max-w-[calc(100vw-7.5rem)] sm:max-w-full overflow-hidden ${
-                                isOpen 
-                                    ? 'border-marker ring-2 ring-marker/30 shadow-md' 
+                            className={`group relative flex items-center gap-2 sm:gap-3 px-3 py-2 sm:px-3.5 border transition-all duration-200 text-left bg-card min-w-0 max-w-[calc(100vw-8rem)] sm:max-w-full overflow-hidden ${
+                                isOpen
+                                    ? 'border-marker ring-2 ring-marker/30 shadow-md'
                                     : 'border-rule hover:border-pencil/80 hover:bg-ink/[0.02]'
                             }`}
                         >
-                            <div className="w-2 h-2 rounded-full bg-marker shrink-0" />
+                            <div className="w-2 h-2 rounded-full bg-marker shrink-0" aria-hidden="true" />
                             <div className="flex flex-row items-center gap-2 min-w-0 overflow-hidden">
-                                <span className="font-data font-bold text-xs text-ink whitespace-nowrap truncate min-w-0 max-w-[34vw] sm:max-w-none">
+                                <span className="font-data font-bold text-xs text-ink whitespace-nowrap truncate min-w-0 max-w-[40vw] sm:max-w-none">
                                     {shortPlanChip(planInfo)}
                                 </span>
                                 <span className="text-pencil/50 shrink-0" aria-hidden="true">|</span>
@@ -327,11 +228,11 @@ export const Header = () => {
                                     {raceInput?.distance} {shortTime(raceInput?.time)}
                                 </span>
                                 <span className="text-pencil/50 hidden md:inline shrink-0" aria-hidden="true">|</span>
-                                <span className="font-data text-[11px] text-marker font-semibold hidden md:inline whitespace-nowrap">
+                                <span className={`font-data text-[11px] font-semibold hidden md:inline whitespace-nowrap ${raceDate ? 'text-marker' : 'text-pencil'}`}>
                                     {formattedRaceDate}
                                 </span>
                             </div>
-                            <span className={`font-data text-xs text-pencil transition-transform duration-200 ml-1 shrink-0 ${isOpen ? 'rotate-180 text-marker' : 'group-hover:text-ink'}`}>
+                            <span className={`font-data text-xs text-pencil transition-transform duration-200 ml-1 shrink-0 ${isOpen ? 'rotate-180 text-marker' : 'group-hover:text-ink'}`} aria-hidden="true">
                                 ▾
                             </span>
                         </button>
@@ -341,7 +242,7 @@ export const Header = () => {
                             <button
                                 onClick={() => usePlanStore.getState().setUnits(units === 'mi' ? 'km' : 'mi')}
                                 aria-label="Toggle units of measurement"
-                                className="px-2.5 py-1.5 bg-card border border-rule hover:border-pencil/60 text-xs font-bold text-ink font-data transition-colors uppercase"
+                                className="px-2.5 py-1.5 bg-card border border-rule hover:border-pencil/60 text-xs font-bold text-ink font-data transition-colors"
                                 title="Toggle Units"
                             >
                                 {units}
@@ -357,8 +258,8 @@ export const Header = () => {
                             >
                                 <div className="flex items-center justify-between border-b border-rule pb-3 mb-4">
                                     <div>
-                                        <h3 className="font-display font-bold uppercase text-lg text-ink leading-none">My plan & paces</h3>
-                                        <p className="text-xs text-pencil font-data mt-0.5">Plan, race day, and recent result</p>
+                                        <h3 className="font-display font-bold text-lg text-ink leading-none">My plan &amp; paces</h3>
+                                        <p className="text-xs text-pencil mt-0.5">Plan, race day, and recent result</p>
                                     </div>
                                     <button
                                         onClick={() => setIsOpen(false)}
@@ -369,12 +270,12 @@ export const Header = () => {
                                     </button>
                                 </div>
 
-                                <CalibrationForm />
+                                <CalibrationForm idPrefix="header-desktop" size="compact" datePlaceholder="Select Race Date" />
 
                                 <div className="mt-5 pt-3 border-t border-rule flex justify-end">
                                     <button
                                         onClick={() => setIsOpen(false)}
-                                        className="px-4 py-2 bg-marker hover:bg-marker/90 text-paper font-data font-bold text-xs uppercase tracking-wider transition-colors"
+                                        className="px-4 py-3 bg-marker hover:bg-marker/90 text-paper font-data font-bold text-sm transition-colors min-h-[44px]"
                                     >
                                         Done
                                     </button>

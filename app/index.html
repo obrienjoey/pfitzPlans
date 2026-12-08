@@ -7,6 +7,17 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eeedea" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e" />
+  <script>
+    // Apply the saved theme before first paint so dark-mode users never flash light.
+    try {
+      var t = localStorage.getItem('theme-mode');
+      if (t === 'dark' || ((!t || t === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) { /* localStorage unavailable — hook will apply theme on mount */ }
+  </script>
   <title>RacePlans - Interactive Training</title>
   <meta name="description"
     content="Personalized marathon and half marathon training plans based on Pfitzinger's methodology. Interactive, offline-ready, and mobile-friendly." />

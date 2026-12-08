@@ -72,10 +72,17 @@ export const PlanSelector = ({ selectedId, onSelect }: { selectedId: string, onS
         <div className="space-y-8 w-full mb-10">
             {sortedEntries.map(([type, plans]) => (
                 <section key={type} className="space-y-3">
-                    <h3 className="font-display font-semibold uppercase text-2xl text-ink tracking-wide">{type}</h3>
+                    <h3 className="font-display font-semibold text-2xl text-ink">{type}</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {plans.map(plan => {
                             const isSelected = selectedId === plan.id;
+                            // Weekly mileage range differentiates same-numbered schedules
+                            // ("Schedule 1" ×3) — surface it where the eye lands, unless
+                            // the short title already carries it ("Up to 55 mi/wk").
+                            const rangeMatch = plan.description?.match(/(\d+)\s+to\s+(\d+)\s*miles/i);
+                            const weeklyRange = rangeMatch && !/mi/i.test(shortTitle(plan.name))
+                                ? `${rangeMatch[1]}–${rangeMatch[2]} mi/wk`
+                                : null;
                             return (
                                 <button
                                     key={plan.id}
@@ -93,7 +100,7 @@ export const PlanSelector = ({ selectedId, onSelect }: { selectedId: string, onS
                                     <div>
                                         <div className="flex justify-between items-start mb-1.5 gap-2">
                                             <span className={clsx(
-                                                "font-display font-semibold uppercase text-xl leading-tight pr-1",
+                                                "font-display font-semibold text-xl leading-tight pr-1",
                                                 isSelected ? "text-marker" : "text-ink group-hover:text-marker"
                                             )}>
                                                 {shortTitle(plan.name)}
@@ -106,8 +113,8 @@ export const PlanSelector = ({ selectedId, onSelect }: { selectedId: string, onS
                                             {summarize(plan.description)}
                                         </p>
                                     </div>
-                                    <div className="font-data text-xs font-semibold text-pencil mt-3 uppercase tracking-[0.12em]">
-                                        {plan.weeks} weeks
+                                    <div className="font-data text-xs font-semibold text-pencil mt-3">
+                                        {plan.weeks} weeks{weeklyRange ? ` · ${weeklyRange}` : ''}
                                     </div>
                                 </button>
                             );

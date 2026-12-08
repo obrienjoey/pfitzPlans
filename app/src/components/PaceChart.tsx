@@ -161,13 +161,12 @@ export const PaceChart = ({
         >
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                aria-label="Toggle training paces details"
                 aria-expanded={isOpen}
                 className="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-ink/[0.02] transition-colors border-b border-rule"
                 title="Toggle Pace Chart"
             >
                 <div>
-                    <h3 className="font-display font-semibold uppercase text-xl text-ink tracking-wide">Training paces</h3>
+                    <h3 className="font-display font-semibold text-xl text-ink">Training paces</h3>
                     <p className="text-xs text-pencil font-data mt-0.5">Based on your {(raceInput?.time ?? '').replace(/^0:/, '')} {raceInput?.distance} race</p>
                 </div>
                 <div className={clsx("text-pencil transition-transform duration-200", isOpen && "rotate-180")}>
@@ -193,7 +192,7 @@ export const PaceChart = ({
                     {/* ── Race Equivalents ── */}
                     {racePaces.length > 0 && (
                         <div>
-                            <div className="font-data text-[10px] text-pencil font-bold uppercase tracking-[0.16em] mb-2.5">
+                            <div className="text-xs font-semibold text-pencil mb-2.5">
                                 Race paces
                             </div>
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -222,7 +221,7 @@ export const PaceChart = ({
 
                     {/* ── Training Zones Ladder (fastest first, longer bar = faster) ── */}
                     <div>
-                        <div className="font-data text-[10px] text-pencil font-bold uppercase tracking-[0.16em] mb-2.5">
+                        <div className="text-xs font-semibold text-pencil mb-2.5">
                             Training zones
                         </div>
                         <div className="border border-rule divide-y divide-rule">
@@ -232,7 +231,7 @@ export const PaceChart = ({
                                 const meta = ZONE_DETAILS[zone];
 
                                 return (
-                                    <div key={zone} className="p-3 sm:px-4 sm:grid sm:grid-cols-[170px_1fr_170px] sm:items-center sm:gap-4">
+                                    <div key={zone} className="p-3 sm:px-4 sm:grid sm:grid-cols-[200px_1fr_170px] sm:items-center sm:gap-4">
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2">
                                                 <span
@@ -240,9 +239,9 @@ export const PaceChart = ({
                                                     className="w-2 h-2 rounded-full flex-none"
                                                     style={{ backgroundColor: zoneColor(zone) ?? 'var(--ink)' }}
                                                 />
-                                                <span className="font-data font-bold text-sm text-ink">{zone}</span>
-                                                {meta?.hr && <span className="font-data text-[10px] text-pencil">({meta.hr})</span>}
+                                                <span className="font-data font-bold text-sm text-ink whitespace-nowrap">{zone}</span>
                                             </div>
+                                            {meta?.hr && <span className="block font-data text-[10px] text-pencil mt-0.5 ml-4">{meta.hr}</span>}
                                             {meta?.purpose && <p className="text-xs text-pencil mt-0.5 sm:hidden">{meta.purpose}</p>}
                                         </div>
                                         <div className="mt-2 sm:mt-0">
@@ -251,20 +250,26 @@ export const PaceChart = ({
                                             </div>
                                             {meta?.purpose && <p className="hidden sm:block text-xs text-pencil mt-1 max-w-[68ch]">{meta.purpose}</p>}
                                         </div>
-                                        <div className="font-data font-bold text-base text-ink shrink-0 sm:text-right mt-1.5 sm:mt-0">
+                                        <div className="font-data font-bold text-base text-ink whitespace-nowrap shrink-0 sm:text-right mt-1.5 sm:mt-0">
                                             {zone === 'Recovery' ? `> ${formatRange({ min: range.min, max: range.min })}` : formatRange(range)}
                                         </div>
                                     </div>
                                 );
                             })}
                         </div>
+                        {/* Axis for the ladder bars: length encodes relative speed, not a share of anything. */}
+                        <div className="flex items-baseline justify-between gap-3 font-data text-[10px] text-pencil mt-1.5" aria-hidden="true">
+                            <span>Fastest</span>
+                            <span className="text-center">Bar length shows relative speed — longer is faster</span>
+                            <span>Slowest</span>
+                        </div>
                     </div>
 
                     {/* ── Track Split Calculator ── */}
                     {trackIntervals.length > 0 && (
                         <div>
-                            <div className="font-data text-[10px] text-pencil font-bold uppercase tracking-[0.16em] mb-2.5">
-                                Track Interval Split Guide (VO2 Max / 5K Pace)
+                            <div className="text-xs font-semibold text-pencil mb-2.5">
+                                Track splits at VO2 max pace
                             </div>
                             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 font-data">
                                 {trackIntervals.map(t => (

@@ -25,6 +25,7 @@ import {
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { DayCard } from './DayCard';
 import { TodayBand } from './TodayBand';
+import { downloadCalendar } from '../lib/calendarExport';
 
 const parseWorkoutId = (id: string) => {
     const parts = id.split('-');
@@ -33,12 +34,15 @@ const parseWorkoutId = (id: string) => {
 
 export const PlanViewer = () => {
 
-    const { selectedPlanId, raceDate, currentSchedule, setSchedule, moveWorkout, raceInput, units, availablePlans, workoutLogs } = usePlanStore();
+    const { selectedPlanId, raceDate, currentSchedule, setSchedule, moveWorkout, raceInput, units, availablePlans, workoutLogs, setRaceDate } = usePlanStore();
     const [plan, setPlan] = useState<Plan | null>(null);
     const [activeId, setActiveId] = useState<string | null>(null);
     const [overId, setOverId] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [confirmingReset, setConfirmingReset] = useState(false);
+    const [linkCopied, setLinkCopied] = useState(false);
+    const [currentWeekVisible, setCurrentWeekVisible] = useState(false);
 
     const planInfo = useMemo(() => {
         return availablePlans.find(p => p.id === selectedPlanId);
@@ -127,6 +131,26 @@ export const PlanViewer = () => {
         });
     }, [validSchedule]);
 
+    // The "Current week" FAB only earns its overlay when that week is off-screen;
+    // hide it while the week is visible so it never covers row controls.
+    useEffect(() => {
+        if (currentWeekIndex < 0) {
+            setCurrentWeekVisible(false);
+            return;
+        }
+        const el = document.getElementById(`week-card-${currentWeekIndex}`);
+        if (!el || typeof IntersectionObserver === 'undefined') {
+            setCurrentWeekVisible(false);
+            return;
+        }
+        const observer = new IntersectionObserver(
+            ([entry]) => setCurrentWeekVisible(entry.isIntersecting),
+            { rootMargin: '-80px 0px 0px 0px' },
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [currentWeekIndex, validSchedule]);
+
     // Logged mileage per week from the completion toggles. Future weeks are
     // null (nothing to log yet) so charts/cards render planned-only.
     const actualVolumes = useMemo(() => {
@@ -175,8 +199,15 @@ export const PlanViewer = () => {
     );
 
     if (error) return (
-        <div className="p-6 bg-marker/5 border border-marker/30 text-ink rounded-none text-center font-data text-sm">
-            Couldn&apos;t load this plan. Check your connection and reload the page.
+        <div className="p-6 bg-marker/5 border border-marker/30 text-ink rounded-none text-center font-data text-sm space-y-4">
+            <p>Couldn&apos;t load this plan. Check your connection, then try again.</p>
+            <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-4 py-2.5 min-h-[44px] bg-marker hover:bg-marker/90 text-paper font-data font-bold text-sm rounded-none transition-colors"
+            >
+                Reload page
+            </button>
         </div>
     );
 
@@ -192,6 +223,29 @@ export const PlanViewer = () => {
         }
     };
 
+    const handleExportCalendar = () => {
+        downloadCalendar(validSchedule, { planName, units, paces });
+    };
+
+    const handleCopyShareLink = async () => {
+        try {
+            await navigator.clipboard.writeText(window.location.href);
+            setLinkCopied(true);
+            window.setTimeout(() => setLinkCopied(false), 2500);
+        } catch {
+            setLinkCopied(false);
+        }
+    };
+
+    const handleStartOver = () => {
+        // Clearing the race date returns to the landing calibration; the store
+        // clears workout logs when the date changes, so this is a clean restart.
+        setRaceDate(null);
+        setConfirmingReset(false);
+    };
+
+    const actionBtnCls = 'px-3 py-2 min-h-[44px] bg-card border border-rule hover:border-pencil/60 text-ink font-data text-xs font-bold rounded-none transition-colors';
+
     return (
         <DndContext
             sensors={sensors}
@@ -201,6 +255,33 @@ export const PlanViewer = () => {
             onDragEnd={handleDragEnd}
         >
             <div className="space-y-6 animate-in">
+                {/* Plan actions: take the plan with you (calendar, shareable link)
+                    or start over from calibration. Hidden in print. */}
+                <div className="flex flex-wrap items-center gap-2 print:hidden">
+                    <button type="button" onClick={handleExportCalendar} className={actionBtnCls}>
+                        Export to calendar (.ics)
+                    </button>
+                    <button type="button" onClick={handleCopyShareLink} className={actionBtnCls} aria-live="polite">
+                        {linkCopied ? 'Link copied' : 'Copy share link'}
+                    </button>
+                    <span className="flex-1" aria-hidden="true" />
+                    {confirmingReset ? (
+                        <>
+                            <span className="text-xs text-pencil">Clear this plan and its workout logs?</span>
+                            <button type="button" onClick={handleStartOver} className="px-3 py-2 min-h-[44px] bg-marker hover:bg-marker/90 text-paper font-data text-xs font-bold rounded-none transition-colors">
+                                Yes, start over
+                            </button>
+                            <button type="button" onClick={() => setConfirmingReset(false)} className={actionBtnCls}>
+                                Cancel
+                            </button>
+                        </>
+                    ) : (
+                        <button type="button" onClick={() => setConfirmingReset(true)} className={actionBtnCls}>
+                            Start over
+                        </button>
+                    )}
+                </div>
+
                 <TodayBand
                     schedule={validSchedule}
                     raceDate={raceDate}
@@ -243,8 +324,8 @@ export const PlanViewer = () => {
                         style={{ width: 'min(90vw, 56rem)' }}
                     >
                         <div className="relative">
-                            <span className="absolute -top-3 left-4 z-20 px-2.5 py-0.5 bg-ink text-paper font-data text-[10px] font-bold tracking-wider shadow">
-                                ▲ REORDERING
+                            <span className="absolute -top-3 left-4 z-20 px-2.5 py-0.5 bg-ink text-paper font-data text-[10px] font-bold shadow" aria-hidden="true">
+                                Reordering
                             </span>
                             <DayCard
                                 workout={activeWorkout}
@@ -258,10 +339,10 @@ export const PlanViewer = () => {
                 ) : null}
             </DragOverlay>
 
-            {currentWeekIndex !== -1 && (
+            {currentWeekIndex !== -1 && !currentWeekVisible && (
                 <button
                     onClick={jumpToToday}
-                    className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-data font-bold text-xs sm:text-sm uppercase tracking-[0.12em] rounded-none shadow-lg transition-colors"
+                    className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-data font-bold text-xs sm:text-sm rounded-none shadow-lg transition-colors print:hidden"
                     aria-label="Jump to current week"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4" aria-hidden="true">
