@@ -42,9 +42,12 @@ test.describe('RacePlans E2E Core Journeys', () => {
     await expect(card1).toBeVisible();
     await expect(card2).toBeVisible();
 
-    // Get the workout titles before drag and drop
-    const title1Before = await card1.locator('h4').textContent();
-    const title2Before = await card2.locator('h4').textContent();
+    // Get the workout titles before drag and drop.
+    // Titles render as the text-sm truncate span inside the row's expand button
+    // (a heading inside a <button> is invalid HTML, so it is no longer an <h4>).
+    const titleOf = (card: ReturnType<typeof page.locator>) => card.locator('span.text-sm.truncate').first().textContent();
+    const title1Before = await titleOf(card1);
+    const title2Before = await titleOf(card2);
 
     // Scroll the week card/day cards into view to make sure they are in the viewport
     await card1.scrollIntoViewIfNeeded();
@@ -64,12 +67,19 @@ test.describe('RacePlans E2E Core Journeys', () => {
     console.log('Card 2 Viewport Rect:', rect2);
 
     if (rect1 && rect2) {
-      // Move to center of card 1 (relative to viewport)
-      await page.mouse.move(rect1.x + rect1.width / 2, rect1.y + rect1.height / 2);
+      // Drag starts from the grip handle (the row's only drag activator —
+      // the rest of the row is the expand button), so press there, not mid-card.
+      const grip = card1.getByRole('button', { name: /drag to reschedule/i });
+      const gripBox = await grip.boundingBox();
+      if (!gripBox) throw new Error('Drag grip not found on first card');
+      const startX = gripBox.x + gripBox.width / 2;
+      const startY = gripBox.y + gripBox.height / 2;
+
+      await page.mouse.move(startX, startY);
       await page.mouse.down();
-      
+
       // Move horizontally right past the 10px activation constraint threshold
-      await page.mouse.move(rect1.x + rect1.width / 2 + 25, rect1.y + rect1.height / 2, { steps: 5 });
+      await page.mouse.move(startX + 25, startY, { steps: 5 });
       await page.waitForTimeout(200);
 
       // Get updated viewport coordinates of card 2 in case the drag-start shifted the layout
@@ -87,8 +97,8 @@ test.describe('RacePlans E2E Core Journeys', () => {
     }
 
     // Verify titles have swapped
-    const title1After = await card1.locator('h4').textContent();
-    const title2After = await card2.locator('h4').textContent();
+    const title1After = await titleOf(card1);
+    const title2After = await titleOf(card2);
     console.log('After Swap - Card 1 Title:', title1After);
     console.log('After Swap - Card 2 Title:', title2After);
 
@@ -124,16 +134,25 @@ test.describe('RacePlans E2E Core Journeys', () => {
   });
 
   test('4. Deep Linking (URL Sync)', async ({ page }) => {
+    // Race date must stay in the future whenever this runs: TodayBand renders
+    // nothing once the race has passed, so a hardcoded past date would make
+    // today-plan-name disappear. Derive a date ~10 weeks out instead.
+    const raceDate = new Date();
+    raceDate.setDate(raceDate.getDate() + 7 * 10);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const isoDate = `${raceDate.getFullYear()}-${pad(raceDate.getMonth() + 1)}-${pad(raceDate.getDate())}`;
+    const chipText = raceDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const bandText = raceDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
     // Navigate with predefined URL parameters
-    // Using frr_5k_01 plan, units mi, and date 2026-10-11
-    await page.goto('/?plan=frr_5k_01&date=2026-10-11&dist=5K&time=0%3A18%3A45&units=mi');
+    await page.goto(`/?plan=frr_5k_01&date=${isoDate}&dist=5K&time=0%3A18%3A45&units=mi`);
 
     // The app should automatically bypass setup screen and render schedule
     await expect(page.getByTestId('today-plan-name')).toContainText('5K Schedule 1');
 
-    // Verify target race date matches Oct 11, 2026 (chip shows "Oct 11, 2026", band shows "Sun, Oct 11")
-    await expect(page.getByText('Oct 11, 2026')).toBeVisible();
-    await expect(page.getByText('Sun, Oct 11')).toBeVisible();
+    // Verify target race date matches (chip shows "Oct 11, 2026", band shows "Sun, Oct 11")
+    await expect(page.getByText(chipText)).toBeVisible();
+    await expect(page.getByText(bandText)).toBeVisible();
 
     // Verify units match 'mi'
     const unitsBtn = page.locator('button[title="Toggle Units"]');
