@@ -4,9 +4,7 @@ import { DayCard } from './DayCard';
 import { usePlanStore } from '../store/usePlanStore';
 import type { TrainingPaces } from '../lib/paceCalculator';
 import { calculateWeeklyVolume } from '../lib/calculator';
-import { getPaceZone } from '../lib/paceCalculator';
-
-const QUALITY_ZONES = new Set(['Lactate Threshold', 'VO2 Max', 'Marathon', 'Race Equivalent']);
+import { isQualityWorkout } from '../lib/paceCalculator';
 
 /**
  * A week as a coach's session sheet: giant week numeral, the date range and
@@ -37,10 +35,7 @@ export const WeekCard = ({
     const displayTotal = calculateWeeklyVolume(week, units);
     // Quality sessions are what a runner scans a week sheet for — surface the
     // count in the header so it does not require reading all seven rows.
-    const qualityCount = week.workouts.filter((w) => {
-        const zone = getPaceZone(w.title, w.tags, w.zone);
-        return zone != null && QUALITY_ZONES.has(zone);
-    }).length;
+    const qualityCount = week.workouts.filter((w) => isQualityWorkout(w.title, w.tags, w.zone)).length;
     const label =
         week.weeksToGoal < 1
             ? 'Recovery week'

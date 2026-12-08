@@ -30,7 +30,9 @@ export interface PaceChartProps {
  * 5. General Aerobic (15–25% slower than MP, 70–81% HRmax)
  * 6. Recovery (> 20% slower than MP, < 76% HRmax)
  */
-export const ZONE_ORDER = [
+/** Fastest-first display order for the pace ladder (VO2 Max → Recovery).
+ *  Distinct from zoneColors' ZONE_ORDER_ASCENDING (easiest-first, for legends). */
+export const ZONE_LADDER_ORDER = [
     'VO2 Max',
     'Lactate Threshold',
     'Marathon',
@@ -136,7 +138,7 @@ export const PaceChart = ({
         : [];
 
     // Filter zones in correct speed order
-    const orderedZones = ZONE_ORDER.filter(zone => {
+    const orderedZones = ZONE_LADDER_ORDER.filter(zone => {
         if (isFRRPlan && zone === 'Marathon') return false;
         return Boolean(paces[zone]);
     });

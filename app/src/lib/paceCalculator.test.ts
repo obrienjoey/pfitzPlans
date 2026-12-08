@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateTrainingPaces, to10KEquivalent, formatTime, formatTimeHMS, parseTimeString, getPaceZone, isValidRaceDistance, getFrrRangeStatus, FRR_MIN_K10, FRR_MAX_K10 } from './paceCalculator';
+import { calculateTrainingPaces, to10KEquivalent, formatTime, formatTimeHMS, parseTimeString, getPaceZone, isValidRaceDistance, isQualityWorkout, getFrrRangeStatus, FRR_MIN_K10, FRR_MAX_K10 } from './paceCalculator';
 
 describe('paceCalculator', () => {
     describe('parseTimeString', () => {
@@ -75,6 +75,39 @@ describe('paceCalculator', () => {
         });
         it('uses explicit zone when provided', () => {
             expect(getPaceZone('Some Random Title', [], 'VO2 Max')).toBe('VO2 Max');
+        });
+    });
+
+    describe('isQualityWorkout', () => {
+        it('counts explicit quality zones', () => {
+            expect(isQualityWorkout('Anything', [], 'Lactate Threshold')).toBe(true);
+            expect(isQualityWorkout('Anything', [], 'VO2 Max')).toBe(true);
+            expect(isQualityWorkout('Anything', [], 'Marathon')).toBe(true);
+            expect(isQualityWorkout('Anything', [], 'Race Equivalent')).toBe(true);
+        });
+
+        it('does not count explicit easy zones, even with quality-sounding tags', () => {
+            // Zone precedence: a General Aerobic day stays aerobic despite strides/speed work.
+            expect(isQualityWorkout('Gen-aerobic + speed', [], 'General Aerobic')).toBe(false);
+            expect(isQualityWorkout('Easy Run', ['speed'], 'Recovery')).toBe(false);
+            expect(isQualityWorkout('Long Run', [], 'Long Run')).toBe(false);
+        });
+
+        it('resolves zones from titles when none is explicit', () => {
+            expect(isQualityWorkout('LT 8-9')).toBe(true);
+            expect(isQualityWorkout('Marathon-pace run')).toBe(true);
+            expect(isQualityWorkout('Gen-aerobic 8-10')).toBe(false);
+            expect(isQualityWorkout('Recovery 4-5')).toBe(false);
+        });
+
+        it('counts tune-up races via the fallback heuristic (getPaceZone leaves them unzoned)', () => {
+            expect(getPaceZone('Tune-up 10K')).toBeNull();
+            expect(isQualityWorkout('Tune-up 10K')).toBe(true);
+        });
+
+        it('does not count rest or plain aerobic titles', () => {
+            expect(isQualityWorkout('Rest')).toBe(false);
+            expect(isQualityWorkout('Rest or cross-train')).toBe(false);
         });
     });
 

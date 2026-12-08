@@ -17,8 +17,12 @@ export const ZONE_COLORS: Record<string, string> = {
 export const zoneColor = (zone: string | null | undefined): string | null =>
     zone ? ZONE_COLORS[zone] ?? null : null;
 
-/** Zone display order for legends. */
-export const ZONE_ORDER = [
+/**
+ * Zones in ascending effort order (easiest first) — for legends.
+ * Not to be confused with PaceChart's ZONE_LADDER_ORDER, which lists the
+ * same zones fastest-first for the pace ladder display.
+ */
+export const ZONE_ORDER_ASCENDING = [
     'Recovery',
     'General Aerobic',
     'Long Run',

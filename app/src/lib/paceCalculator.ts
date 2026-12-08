@@ -289,3 +289,41 @@ export const getPaceZone = (title: string, tags?: string[], zone?: PaceZone): Pa
 
     return null;
 };
+
+/** Zones that count as quality work (the hard sessions in a week). */
+export const QUALITY_ZONES: ReadonlySet<PaceZone> = new Set([
+    'Lactate Threshold',
+    'VO2 Max',
+    'Marathon',
+    'Race Equivalent',
+]);
+
+/**
+ * Is this workout a quality session? Single definition shared by MileageChart
+ * (segment sizing) and WeekCard (header count), so the two surfaces can never
+ * disagree about what counts.
+ *
+ * Precedence mirrors getPaceZone: an explicit/resolved zone decides first —
+ * a General Aerobic day with strides is still aerobic-base work, not quality.
+ * The title/tag heuristic only applies when getPaceZone has no answer, which
+ * covers tune-up races (deliberately unzoned, still a hard effort) and
+ * stride/interval titles it does not map.
+ */
+export const isQualityWorkout = (title: string, tags?: string[], zone?: PaceZone): boolean => {
+    const resolved = getPaceZone(title, tags, zone);
+    if (resolved) return QUALITY_ZONES.has(resolved);
+
+    const t = title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const loweredTags = (tags ?? []).map((tag) => tag.toLowerCase());
+    return (
+        loweredTags.some((tag) => ['lt', 'vo2 max', 'intervals', 'tempo', 'tune-up', 'speed', 'race'].includes(tag)) ||
+        t.includes('lt') ||
+        t.includes('vo2') ||
+        t.includes('threshold') ||
+        t.includes('tune-up') ||
+        t.includes('interval') ||
+        t.includes('strides') ||
+        t.includes('marathon-pace') ||
+        t.includes('marathon pace')
+    );
+};

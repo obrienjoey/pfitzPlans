@@ -2,10 +2,7 @@ import { useMemo, useState } from 'react';
 import type { RenderedWeek, Distance } from '../types';
 import { calculateWeeklyVolume } from '../lib/calculator';
 import { KM_PER_MILE } from '../lib/constants';
-import { getPaceZone } from '../lib/paceCalculator';
-
-/** Zones that count as quality (top stack) rather than aerobic base. */
-const QUALITY_ZONES = new Set(['Lactate Threshold', 'VO2 Max', 'Marathon', 'Race Equivalent']);
+import { getPaceZone, isQualityWorkout } from '../lib/paceCalculator';
 
 export interface MileageChartProps {
     weeks: RenderedWeek[];
@@ -32,12 +29,9 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
             let maxWorkout = 0;
             let longRunMax = 0;
             let quality = 0;
-            let hasTuneUp = false;
 
             week.workouts.forEach((w) => {
                 const d = getWorkoutDist(w.distance, units);
-                const title = (w.title || '').toLowerCase();
-                const tags = (w.tags || []).map(t => t.toLowerCase());
                 const zone = getPaceZone(w.title || '', w.tags, w.zone);
 
                 if (d > maxWorkout) {
@@ -51,20 +45,10 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
                     longRunMax = d;
                 }
 
-                const isQualityByZone = zone != null && QUALITY_ZONES.has(zone);
-                const isQualityByHeuristic =
-                    tags.some(t => ['lt', 'vo2 max', 'intervals', 'tempo', 'tune-up', 'speed', 'race'].includes(t)) ||
-                    title.includes('lt') ||
-                    title.includes('vo2') ||
-                    title.includes('threshold') ||
-                    title.includes('tune-up') ||
-                    title.includes('interval') ||
-                    title.includes('strides') ||
-                    title.includes('marathon-pace') ||
-                    title.includes('marathon pace');
-                if (isQualityByZone || isQualityByHeuristic) {
+                // Shared definition with WeekCard's quality-session count —
+                // see isQualityWorkout (zone precedence, heuristic fallback).
+                if (isQualityWorkout(w.title || '', w.tags, w.zone)) {
                     quality += d;
-                    if (title.includes('tune-up')) hasTuneUp = true;
                 }
             });
 
@@ -85,7 +69,6 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
                 quality: qual,
                 easy,
                 isCurrentWeek,
-                hasTuneUp,
                 actual: actualVolumes?.[idx] ?? null,
             };
         });
