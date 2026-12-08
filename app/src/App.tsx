@@ -1,6 +1,6 @@
-import { useMemo, useEffect, useRef, lazy, Suspense } from 'react';
+import { useEffect, useRef, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { format, parseISO, isValid, startOfDay, addWeeks, addDays } from 'date-fns';
+import { format, parseISO, isValid } from 'date-fns';
 import { usePlanStore } from './store/usePlanStore';
 import { Header } from './components/Header';
 import { LandingHero } from './components/LandingHero';
@@ -38,7 +38,6 @@ function App() {
   // on every unrelated store change.
   const raceDate = usePlanStore((s) => s.raceDate);
   const selectedPlanId = usePlanStore((s) => s.selectedPlanId);
-  const availablePlans = usePlanStore((s) => s.availablePlans);
   const manifestLoaded = usePlanStore((s) => s.manifestLoaded);
   const raceInput = usePlanStore((s) => s.raceInput);
   const units = usePlanStore((s) => s.units);
@@ -96,7 +95,7 @@ function App() {
       }
       // Only override the parts of raceInput that validate — a bad ?time=
       // must never wipe a good stored input.
-      const currentInput = usePlanStore.getState().raceInput || { distance: '10K' as const, time: '0:45:00' };
+      const currentInput = usePlanStore.getState().raceInput || { distance: '10K' as const, time: '' };
       let nextDistance = currentInput.distance;
       let nextTime = currentInput.time;
       let touched = false;
@@ -146,18 +145,6 @@ function App() {
     }, { replace: true });
   }, [manifestLoaded, selectedPlanId, raceDate, units, raceInput, setSearchParams]);
 
-  const defaultWeeks = useMemo(() => {
-    return availablePlans.find(p => p.id === selectedPlanId)?.weeks || 18;
-  }, [selectedPlanId, availablePlans]);
-
-  const defaultDate = useMemo(() => {
-    const today = startOfDay(new Date());
-    const target = addWeeks(today, defaultWeeks);
-    const day = target.getDay();
-    const steps = day === 0 ? 0 : 7 - day;
-    return addDays(target, steps);
-  }, [defaultWeeks]);
-
   const setPlanId = usePlanStore((s) => s.setPlanId);
 
 
@@ -169,9 +156,9 @@ function App() {
         <main className="container mx-auto px-4 py-8 max-w-5xl w-full min-w-0 overflow-x-clip">
           {!raceDate ? (
             <div className="w-full max-w-4xl mx-auto mt-6 sm:mt-10 min-w-0">
-              <LandingHero defaultDate={defaultDate} />
+              <LandingHero />
 
-              <div className="border-t-2 border-ink pt-4 mt-10 mb-6">
+              <div id="plan-schedules" className="border-t-2 border-ink pt-4 mt-10 mb-6 scroll-mt-24">
                 <h2 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
                   Choose your schedule
                 </h2>

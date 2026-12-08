@@ -169,33 +169,19 @@ export const usePlanStore = create<PlanState>()(
             selectedPlanId: 'pfitz_18_55_4th',
             raceDate: null,
             units: 'km',
-            raceInput: { distance: '10K', time: '0:45:00' },
+            // No preset result: null until the runner actually enters one, so
+            // pace previews never present a guessed time as their own (P0 fold-in).
+            raceInput: null,
             currentSchedule: null,
             workoutLogs: {},
             setPlanId: (id) => {
-                const planInfo = get().availablePlans.find(p => p.id === id);
-                const newType = planInfo?.type;
-                const currentPlanInfo = get().availablePlans.find(p => p.id === get().selectedPlanId);
-                const currentType = currentPlanInfo?.type;
-
+                // Deliberately does NOT touch raceInput: an entered recent result
+                // stays the runner's own whatever plan they browse (P0 fold-in —
+                // the old per-type preset resets presented guessed times as theirs).
                 const updates: Partial<PlanState> = { selectedPlanId: id };
-
                 if (id !== get().selectedPlanId) {
                     updates.workoutLogs = {};
                 }
-
-                const DEFAULT_RACE_INPUTS: Record<string, RaceInputState> = {
-                    'Marathon': { distance: 'Marathon', time: '3:30:00' },
-                    'Half Marathon': { distance: 'Half Marathon', time: '1:45:00' },
-                    '5K': { distance: '5K', time: '0:20:00' },
-                    '10K': { distance: '10K', time: '0:45:00' },
-                };
-
-                // Reset race input if switching race type
-                if (newType && newType !== currentType) {
-                    updates.raceInput = DEFAULT_RACE_INPUTS[newType] || { distance: '10K', time: '0:45:00' };
-                }
-
                 set(updates);
             },
             setRaceDate: (date) => set((state) => {

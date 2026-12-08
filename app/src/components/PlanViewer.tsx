@@ -3,8 +3,9 @@ import { usePlanStore } from '../store/usePlanStore';
 import { fetchPlan } from '../lib/parser';
 import { calculateSchedule, calculateWeeklyVolume } from '../lib/calculator';
 import { scheduleMatchesValid } from '../lib/scheduleGuard';
-import type { Plan } from '../types';
-import { calculateTrainingPaces, parseTimeString } from '../lib/paceCalculator';
+import { format } from 'date-fns';
+import type { Plan, RenderedWeek } from '../types';
+import { calculateTrainingPaces, isQualityWorkout, parseTimeString } from '../lib/paceCalculator';
 import { completedVolumeForWeek } from '../lib/actualLog';
 import { WeekCard } from './WeekCard';
 import { PaceChart } from './PaceChart';
@@ -24,8 +25,62 @@ import {
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { DayCard } from './DayCard';
-import { TodayBand } from './TodayBand';
+import { RaceBibHeader } from './RaceBibHeader';
 import { downloadCalendar } from '../lib/calendarExport';
+
+/**
+ * Collapsed week (P0 fold-in, variant C): one ruled line naming the week, its
+ * dates/countdown, quality count and volume. The current week starts open;
+ * opening a summary swaps in the full WeekCard sheet (and its drag targets).
+ * Carries the week-card anchor id so jumps land here when collapsed.
+ */
+const WeekSummaryRow = ({ week, weekIndex, units, actualVolume, onOpen }: {
+    week: RenderedWeek;
+    weekIndex: number;
+    units: 'mi' | 'km';
+    actualVolume?: number | null;
+    onOpen: () => void;
+}) => {
+    const volume = calculateWeeklyVolume(week, units);
+    const qualityCount = week.workouts.filter((w) => isQualityWorkout(w.title, w.tags, w.zone)).length;
+    const label =
+        week.weeksToGoal < 1
+            ? 'Recovery week'
+            : week.weeksToGoal === 1
+                ? 'Race week'
+                : `${week.weeksToGoal} weeks to go`;
+    return (
+        <button
+            type="button"
+            id={`week-card-${weekIndex}`}
+            onClick={onOpen}
+            aria-expanded={false}
+            aria-label={`Open week ${week.weekNumber}, ${format(week.weekStart, 'MMM d')} to ${format(week.weekEnd, 'MMM d')}, ${label}`}
+            className="w-full scroll-mt-24 bg-card border border-rule px-3 sm:px-5 py-3 flex items-center gap-3 sm:gap-4 text-left hover:border-pencil/60 transition-colors min-h-[56px]"
+        >
+            <span className="font-display font-bold text-2xl text-ink leading-none w-12 flex-none">
+                {String(week.weekNumber).padStart(2, '0')}
+            </span>
+            <span className="flex-1 min-w-0">
+                <span className="block font-data text-[11px] text-pencil truncate">
+                    {format(week.weekStart, 'MMM d')} – {format(week.weekEnd, 'MMM d')} · {label}
+                </span>
+                <span className="block text-xs text-pencil truncate">
+                    {qualityCount > 0
+                        ? `${qualityCount} quality ${qualityCount === 1 ? 'session' : 'sessions'}`
+                        : 'Easy week'}
+                    {actualVolume != null && actualVolume > 0 ? ` · ${actualVolume} logged` : ''}
+                </span>
+            </span>
+            {volume.average > 0 && (
+                <span className="flex-none font-data font-bold text-xs tabular-nums border border-rule px-2 py-1 text-ink whitespace-nowrap">
+                    {volume.formatted} {units}
+                </span>
+            )}
+            <span aria-hidden="true" className="flex-none text-pencil text-xs">▸</span>
+        </button>
+    );
+};
 
 const parseWorkoutId = (id: string) => {
     const parts = id.split('-');
@@ -43,6 +98,9 @@ export const PlanViewer = () => {
     const [confirmingReset, setConfirmingReset] = useState(false);
     const [linkCopied, setLinkCopied] = useState(false);
     const [currentWeekVisible, setCurrentWeekVisible] = useState(false);
+    // Collapsed weeks (P0 fold-in): null = default (current week open, or week
+    // 01 before the plan starts); a Set once the runner toggles any week.
+    const [openWeeks, setOpenWeeks] = useState<Set<number> | null>(null);
 
     const planInfo = useMemo(() => {
         return availablePlans.find(p => p.id === selectedPlanId);
@@ -130,6 +188,23 @@ export const PlanViewer = () => {
             return today >= start && today < end;
         });
     }, [validSchedule]);
+
+    // Reset collapsed-week state whenever the plan/race pairing changes, so a
+    // new schedule re-opens on its current week instead of stale toggles.
+    const scheduleKey = `${selectedPlanId}-${raceDate ? raceDate.toISOString() : ''}`;
+    useEffect(() => {
+        setOpenWeeks(null);
+    }, [scheduleKey]);
+
+    const effectiveOpenWeeks = openWeeks ?? new Set([currentWeekIndex >= 0 ? currentWeekIndex : 0]);
+    const toggleWeek = (idx: number) => {
+        setOpenWeeks((prev) => {
+            const next = new Set(prev ?? effectiveOpenWeeks);
+            if (next.has(idx)) next.delete(idx);
+            else next.add(idx);
+            return next;
+        });
+    };
 
     // The "Current week" FAB only earns its overlay when that week is off-screen;
     // hide it while the week is visible so it never covers row controls.
@@ -244,8 +319,6 @@ export const PlanViewer = () => {
         setConfirmingReset(false);
     };
 
-    const actionBtnCls = 'px-3 py-2 min-h-[44px] bg-card border border-rule hover:border-pencil/60 text-ink font-data text-xs font-bold rounded-none transition-colors';
-
     return (
         <DndContext
             sensors={sensors}
@@ -254,45 +327,45 @@ export const PlanViewer = () => {
             onDragOver={handleDragOver}
             onDragEnd={handleDragEnd}
         >
-            <div className="space-y-6 animate-in">
-                {/* Plan actions: take the plan with you (calendar, shareable link)
-                    or start over from calibration. Hidden in print. */}
-                <div className="flex flex-wrap items-center gap-2 print:hidden">
-                    <button type="button" onClick={handleExportCalendar} className={actionBtnCls}>
-                        Export to calendar (.ics)
-                    </button>
-                    <button type="button" onClick={handleCopyShareLink} className={actionBtnCls} aria-live="polite">
-                        {linkCopied ? 'Link copied' : 'Copy share link'}
-                    </button>
-                    <span className="flex-1" aria-hidden="true" />
-                    {confirmingReset ? (
-                        <>
-                            <span className="text-xs text-pencil">Clear this plan and its workout logs?</span>
-                            <button type="button" onClick={handleStartOver} className="px-3 py-2 min-h-[44px] bg-marker hover:bg-marker/90 text-paper font-data text-xs font-bold rounded-none transition-colors">
-                                Yes, start over
-                            </button>
-                            <button type="button" onClick={() => setConfirmingReset(false)} className={actionBtnCls}>
-                                Cancel
-                            </button>
-                        </>
-                    ) : (
-                        <button type="button" onClick={() => setConfirmingReset(true)} className={actionBtnCls}>
-                            Start over
-                        </button>
-                    )}
-                </div>
-
-                <TodayBand
+            <div className="space-y-5 animate-in">
+                {/* Countdown bib first (P0 fold-in, variant C): days to race and
+                    today's workout lead; plan actions are quiet links in its
+                    footer instead of a competing button row. */}
+                <RaceBibHeader
                     schedule={validSchedule}
-                    raceDate={raceDate}
                     planName={planName}
                     planType={plan?.type || planInfo?.type || 'Marathon'}
                     units={units}
                     peakVolume={peakVolume}
-                    onJump={jumpToToday}
-                />
-
-                <MileageChart weeks={validSchedule.weeks} units={units} actualVolumes={actualVolumes} />
+                >
+                    <div className="flex flex-wrap items-center gap-x-1">
+                        {confirmingReset ? (
+                            <>
+                                <span className="text-xs text-pencil mr-1">Clear this plan and its workout logs?</span>
+                                <button type="button" onClick={handleStartOver} className="px-2.5 py-1.5 min-h-[36px] bg-marker hover:bg-marker/90 text-paper font-data text-[11px] font-bold rounded-none transition-colors">
+                                    Yes, start over
+                                </button>
+                                <button type="button" onClick={() => setConfirmingReset(false)} className="px-2.5 py-1.5 min-h-[36px] text-pencil hover:text-ink font-data text-[11px] font-bold">
+                                    Cancel
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <button type="button" onClick={handleExportCalendar} className="text-[11px] font-data font-semibold text-pencil hover:text-marker underline underline-offset-4 min-h-[36px] px-1">
+                                    Export to calendar (.ics)
+                                </button>
+                                <span aria-hidden="true" className="text-pencil/40">·</span>
+                                <button type="button" onClick={handleCopyShareLink} aria-live="polite" className="text-[11px] font-data font-semibold text-pencil hover:text-marker underline underline-offset-4 min-h-[36px] px-1">
+                                    {linkCopied ? 'Link copied' : 'Copy share link'}
+                                </button>
+                                <span aria-hidden="true" className="text-pencil/40">·</span>
+                                <button type="button" onClick={() => setConfirmingReset(true)} className="text-[11px] font-data font-semibold text-pencil hover:text-marker underline underline-offset-4 min-h-[36px] px-1">
+                                    Start over
+                                </button>
+                            </>
+                        )}
+                    </div>
+                </RaceBibHeader>
 
                 <PaceChart
                     paces={paces || undefined}
@@ -302,18 +375,34 @@ export const PlanViewer = () => {
                     planType={plan?.type || 'Marathon'}
                 />
 
-                <div className="space-y-5">
-                    {validSchedule.weeks.map((week, idx) => (
-                        <WeekCard
-                            key={week.weeksToGoal}
-                            week={week}
-                            weekIndex={idx}
-                            paces={paces || undefined}
-                            activeId={activeId || undefined}
-                            overId={overId || undefined}
-                            actualVolume={actualVolumes[idx] ?? undefined}
-                        />
-                    ))}
+                <MileageChart weeks={validSchedule.weeks} units={units} actualVolumes={actualVolumes} />
+
+                {/* Current week open, the rest collapsed to one-line summaries.
+                    Pace/volume reference sits above the weeks (variant C) so
+                    the schedule itself stays one scroll of ruled sheets. */}
+                <div className="space-y-3">
+                    {validSchedule.weeks.map((week, idx) =>
+                        effectiveOpenWeeks.has(idx) ? (
+                            <WeekCard
+                                key={week.weeksToGoal}
+                                week={week}
+                                weekIndex={idx}
+                                paces={paces || undefined}
+                                activeId={activeId || undefined}
+                                overId={overId || undefined}
+                                actualVolume={actualVolumes[idx] ?? undefined}
+                            />
+                        ) : (
+                            <WeekSummaryRow
+                                key={week.weeksToGoal}
+                                week={week}
+                                weekIndex={idx}
+                                units={units}
+                                actualVolume={actualVolumes[idx]}
+                                onOpen={() => toggleWeek(idx)}
+                            />
+                        ),
+                    )}
                 </div>
             </div>
 

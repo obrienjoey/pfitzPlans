@@ -213,7 +213,7 @@ export const Header = () => {
                             ref={triggerRef}
                             onClick={() => setIsOpen(!isOpen)}
                             aria-expanded={isOpen}
-                            aria-label={`Open plan settings. Current: ${planInfo ? planInfo.name : 'no plan'}, ${raceInput?.distance} ${raceInput?.time}, ${formattedRaceDate}`}
+                            aria-label={`Open plan settings. Current: ${planInfo ? planInfo.name : 'no plan'}, ${raceInput ? `${raceInput.distance} ${raceInput.time}` : 'no recent result entered'}, ${formattedRaceDate}`}
                             title={planInfo ? planInfo.name : 'Select plan'}
                             className={`group relative flex items-center gap-2 sm:gap-3 px-3 py-2 sm:px-3.5 border transition-all duration-200 text-left bg-card min-w-0 max-w-[calc(100vw-8rem)] sm:max-w-full overflow-hidden ${
                                 isOpen
@@ -226,10 +226,14 @@ export const Header = () => {
                                 <span className="font-data font-bold text-xs text-ink whitespace-nowrap truncate min-w-0 max-w-[40vw] sm:max-w-none">
                                     {shortPlanChip(planInfo)}
                                 </span>
-                                <span className="text-pencil/50 shrink-0" aria-hidden="true">|</span>
-                                <span className="font-data text-[11px] text-pencil whitespace-nowrap truncate min-w-0 hidden min-[400px]:inline">
-                                    {raceInput?.distance} {shortTime(raceInput?.time)}
-                                </span>
+                                {raceInput && (
+                                    <>
+                                        <span className="text-pencil/50 shrink-0" aria-hidden="true">|</span>
+                                        <span className="font-data text-[11px] text-pencil whitespace-nowrap truncate min-w-0 hidden min-[400px]:inline">
+                                            {raceInput.distance} {shortTime(raceInput.time)}
+                                        </span>
+                                    </>
+                                )}
                                 <span className="text-pencil/50 hidden md:inline shrink-0" aria-hidden="true">|</span>
                                 <span className={`font-data text-[11px] font-semibold hidden md:inline whitespace-nowrap ${raceDate ? 'text-marker' : 'text-pencil'}`}>
                                     {formattedRaceDate}

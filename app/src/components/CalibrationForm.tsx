@@ -1,8 +1,61 @@
+import { useState } from 'react';
+import { format } from 'date-fns';
 import { usePlanStore } from '../store/usePlanStore';
-import { VALID_RACE_DISTANCES } from '../lib/paceCalculator';
+import { VALID_RACE_DISTANCES, parseTimeString } from '../lib/paceCalculator';
 import { DatePicker } from './DatePicker';
-import { TimeInput } from './TimeInput';
 import clsx from 'clsx';
+
+/**
+ * Finish-time entry by direct typing ("45:00", "1:42:30") — runners know their
+ * result as a string, so the field accepts exactly that (P0 fold-in; replaces
+ * the old segmented popup TimeInput). Text is committed to the store only
+ * when it parses (or is cleared), so pace previews never consume garbage;
+ * invalid intermediates stay visible locally with guidance.
+ */
+const RaceTimeInput = ({ id, value, onChange, compact }: {
+    id: string;
+    value: string;
+    onChange: (time: string) => void;
+    compact?: boolean;
+}) => {
+    const [text, setText] = useState(value);
+    const [prevValue, setPrevValue] = useState(value);
+    if (value !== prevValue) {
+        setPrevValue(value);
+        setText(value);
+    }
+    const invalid = text.trim() !== '' && parseTimeString(text) == null;
+    const hintId = `${id}-hint`;
+    return (
+        <div className="min-w-0">
+            <input
+                id={id}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="45:00"
+                value={text}
+                aria-invalid={invalid || undefined}
+                aria-describedby={hintId}
+                onChange={(e) => {
+                    const raw = e.target.value;
+                    setText(raw);
+                    if (raw.trim() === '' || parseTimeString(raw) != null) onChange(raw.trim());
+                }}
+                className={clsx(
+                    'w-full bg-paper border border-rule hover:border-pencil/60 rounded-none px-3 py-2 font-data text-ink outline-none transition-colors tabular-nums',
+                    compact ? 'text-xs' : 'text-sm',
+                    invalid && 'border-marker',
+                )}
+            />
+            <p id={hintId} className={clsx('text-[11px] mt-1', invalid ? 'text-marker font-semibold' : 'text-pencil')}>
+                {invalid
+                    ? 'Use minutes:seconds (45:00) or hours:minutes:seconds (1:42:30)'
+                    : 'Minutes:seconds, or hours:minutes:seconds'}
+            </p>
+        </div>
+    );
+};
 
 /**
  * The one calibration form (plan, recent result, race day, units), shared by
@@ -19,6 +72,9 @@ interface CalibrationFormProps {
     dateValue?: Date | null;
     onDateChange?: (date: Date) => void;
     datePlaceholder?: string;
+    /** Landing only: offer a computed race day explicitly when none is set yet,
+     *  instead of silently presenting the computed date as if chosen. */
+    dateSuggestion?: { date: Date; weeks: number };
 }
 
 const TYPE_ORDER = ['5K', '10K', 'Half Marathon', 'Marathon'];
@@ -30,6 +86,7 @@ export const CalibrationForm = ({
     dateValue,
     onDateChange,
     datePlaceholder,
+    dateSuggestion,
 }: CalibrationFormProps) => {
     const selectedPlanId = usePlanStore((s) => s.selectedPlanId);
     const setPlanId = usePlanStore((s) => s.setPlanId);
@@ -99,7 +156,7 @@ export const CalibrationForm = ({
                         value={raceInput?.distance || '10K'}
                         onChange={(e) => {
                             const val = e.target.value as (typeof VALID_RACE_DISTANCES)[number];
-                            setRaceInput(raceInput ? { ...raceInput, distance: val } : { distance: val, time: '45:00' });
+                            setRaceInput(raceInput ? { ...raceInput, distance: val } : { distance: val, time: '' });
                         }}
                     >
                         {VALID_RACE_DISTANCES.map((dist) => (
@@ -113,15 +170,13 @@ export const CalibrationForm = ({
                     <label htmlFor={`${idPrefix}-bench-time`} className={labelCls}>
                         Finish time
                     </label>
-                    <TimeInput
+                    <RaceTimeInput
                         id={`${idPrefix}-bench-time`}
                         value={raceInput?.time || ''}
+                        compact={compact}
                         onChange={(val) => {
                             setRaceInput(raceInput ? { ...raceInput, time: val } : { distance: '10K', time: val });
                         }}
-                        raceDistance={raceInput?.distance}
-                        size={pickerSize}
-                        className="w-full"
                     />
                 </div>
             </div>
@@ -139,6 +194,19 @@ export const CalibrationForm = ({
                         className="w-full"
                         placeholder={datePlaceholder ?? 'Select race date'}
                     />
+                    {dateSuggestion && !(dateValue !== undefined ? dateValue : raceDate) && (
+                        <p className="text-[11px] text-pencil mt-1">
+                            No date yet — Build uses{' '}
+                            <button
+                                type="button"
+                                className="underline underline-offset-2 text-ink font-semibold"
+                                onClick={() => handleDateChange(dateSuggestion.date)}
+                            >
+                                {format(dateSuggestion.date, 'EEE, MMM d')}
+                            </button>{' '}
+                            ({dateSuggestion.weeks} weeks out). Change it anytime.
+                        </p>
+                    )}
                 </div>
                 <div className="min-w-0">
                     <span id={`${idPrefix}-units-label`} className={labelCls}>

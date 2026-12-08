@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { Header } from './Header';
-import { TimeInput } from './TimeInput';
+import { CalibrationForm } from './CalibrationForm';
 import { usePlanStore } from '../store/usePlanStore';
 
-describe('Header and TimeInput consistency', () => {
+describe('Header finish-time entry', () => {
     beforeEach(() => {
         Object.defineProperty(window, 'matchMedia', {
             writable: true,
@@ -21,10 +21,13 @@ describe('Header and TimeInput consistency', () => {
         });
     });
 
-    it('does not apply font-mono to TimeInput display input', () => {
-        render(<TimeInput value="0:45:00" onChange={() => {}} />);
-        const input = screen.getByRole('textbox', { name: /race result time/i });
+    it('finish time is a direct-typed field, empty until entered', () => {
+        usePlanStore.getState().setRaceInput(null);
+        render(<CalibrationForm idPrefix="test" />);
+        const input = screen.getByRole('textbox', { name: /finish time/i });
         expect(input.className).not.toContain('font-mono');
+        expect(input).toHaveValue('');
+        expect(input).toHaveAttribute('placeholder', '45:00');
     });
 
     it('allows changing race date and race time from the mobile bottom drawer', () => {
@@ -58,19 +61,13 @@ describe('Header and TimeInput consistency', () => {
         expect(usePlanStore.getState().raceDate?.getDate()).toBe(15);
         expect(screen.getByRole('dialog', { name: /my plan and paces settings/i })).toBeInTheDocument();
 
-        // Find TimeInput inside mobile drawer and click it
+        // Type a finish time directly inside the mobile drawer
         // (named by its visible "Finish time" label inside the shared calibration form)
         const timeInput = within(drawer).getByRole('textbox', { name: /finish time/i });
-        fireEvent.mouseDown(timeInput);
-        fireEvent.click(timeInput);
-
-        // Click a quick select preset (e.g. 50:00 for 10K)
-        const preset50 = screen.getByRole('button', { name: '50:00' });
-        fireEvent.mouseDown(preset50);
-        fireEvent.click(preset50);
+        fireEvent.change(timeInput, { target: { value: '50:00' } });
 
         // Race finish time in store should have changed and drawer should remain open
-        expect(usePlanStore.getState().raceInput?.time).toBe('0:50:00');
+        expect(usePlanStore.getState().raceInput?.time).toBe('50:00');
         expect(screen.getByRole('dialog', { name: /my plan and paces settings/i })).toBeInTheDocument();
     });
 });

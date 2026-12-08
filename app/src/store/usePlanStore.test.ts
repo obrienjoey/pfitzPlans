@@ -76,36 +76,27 @@ describe('usePlanStore', () => {
         expect(workouts[0].date.toISOString()).toBe(new Date('2025-12-01').toISOString());
     });
 
-    it('swaps raceInput when race type changes', () => {
+    it('keeps the entered race result untouched when the plan type changes', () => {
         const { setPlanId } = usePlanStore.getState();
 
-        // Start with marathon plan selected
+        // Start with marathon plan selected and a result the runner entered
         usePlanStore.setState({ selectedPlanId: 'pfitz_18_55_4th', raceInput: { distance: 'Marathon', time: '3:30:00' } });
 
-        // Switch to half marathon plan
+        // Switching race type (each direction) must not replace their result
+        // with a per-type preset — presets presented guessed times as theirs.
         setPlanId('pfitz_half_12_63');
-        expect(usePlanStore.getState().raceInput?.distance).toBe('Half Marathon');
-        expect(usePlanStore.getState().raceInput?.time).toBe('1:45:00');
+        expect(usePlanStore.getState().raceInput).toEqual({ distance: 'Marathon', time: '3:30:00' });
         expect(usePlanStore.getState().selectedPlanId).toBe('pfitz_half_12_63');
 
-        // Switch to 5K plan
         setPlanId('frr_5k_01');
-        expect(usePlanStore.getState().raceInput?.distance).toBe('5K');
-        expect(usePlanStore.getState().raceInput?.time).toBe('0:20:00');
+        expect(usePlanStore.getState().raceInput).toEqual({ distance: 'Marathon', time: '3:30:00' });
         expect(usePlanStore.getState().selectedPlanId).toBe('frr_5k_01');
 
-        // Switch back to marathon plan
         setPlanId('pfitz_18_70_4th');
-        expect(usePlanStore.getState().raceInput?.distance).toBe('Marathon');
-        expect(usePlanStore.getState().raceInput?.time).toBe('3:30:00');
+        expect(usePlanStore.getState().raceInput).toEqual({ distance: 'Marathon', time: '3:30:00' });
         expect(usePlanStore.getState().selectedPlanId).toBe('pfitz_18_70_4th');
-
-        // Switch to another marathon plan (should not change customized race input)
-        usePlanStore.setState({ raceInput: { distance: '15K', time: '1:10:00' } });
-        setPlanId('pfitz_18_55_4th');
-        expect(usePlanStore.getState().raceInput?.distance).toBe('15K');
-        expect(usePlanStore.getState().raceInput?.time).toBe('1:10:00');
     });
+
 
     it('sets workout completion status', () => {
         const { setWorkoutStatus } = usePlanStore.getState();
