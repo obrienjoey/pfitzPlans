@@ -1,8 +1,7 @@
-import { useMemo, useEffect, useRef } from 'react';
+import { useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { format, parseISO, isValid, startOfDay, addWeeks, addDays } from 'date-fns';
 import { usePlanStore } from './store/usePlanStore';
-import { PlanViewer } from './components/PlanViewer';
 import { Header } from './components/Header';
 import { LandingHero } from './components/LandingHero';
 import { PlanSelector } from './components/PlanSelector';
@@ -12,6 +11,21 @@ import { isValidRaceDistance, parseTimeString } from './lib/paceCalculator';
 import { MAX_RACE_YEAR, MIN_RACE_YEAR } from './lib/constants';
 
 const APP_KEYS = ['plan', 'date', 'dist', 'time', 'units'];
+
+// PlanViewer pulls in dnd-kit, the YAML parser (js-yaml + AJV) and both charts —
+// none of which the landing page needs. Lazy-load it so first paint/interactive
+// on the calibration screen doesn't pay for the schedule machinery. The chunk
+// loads when a race date is set (Build button or deep link), behind the same
+// spinner PlanViewer already shows while fetching the plan YAML.
+const PlanViewer = lazy(() =>
+  import('./components/PlanViewer').then((m) => ({ default: m.PlanViewer }))
+);
+
+const PlanViewerFallback = () => (
+  <div className="flex items-center justify-center py-20" role="status" aria-label="Loading training plan">
+    <div className="w-8 h-8 border-4 border-pencil/30 border-t-marker rounded-full animate-spin"></div>
+  </div>
+);
 
 function manifestUrl(): string {
   const base = import.meta.env.BASE_URL || '/';
@@ -169,7 +183,9 @@ function App() {
               <PlanSelector selectedId={selectedPlanId} onSelect={setPlanId} />
             </div>
           ) : (
-            <PlanViewer />
+            <Suspense fallback={<PlanViewerFallback />}>
+              <PlanViewer />
+            </Suspense>
           )}
         </main>
       </div>
