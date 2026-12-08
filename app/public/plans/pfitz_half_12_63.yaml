@@ -5,6 +5,9 @@ description: '"46 to 63 Miles per Week, 12-week schedule" from "Faster Road Raci
 units: mi
 source: https://www.amazon.com/Faster-Road-Racing-Half-Marathon/dp/1450470459
 type: Half Marathon
+shortName: '12 weeks · 47–63 mi'
+startingMi: 46
+peakMi: 63
 schedule:
 # WTG: 11
 - workouts:

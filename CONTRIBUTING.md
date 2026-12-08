@@ -53,9 +53,9 @@ Before submitting a Pull Request, please verify your changes pass the quality ch
 
 All training plans are defined as YAML files under `app/public/plans/`.
 
-1. Create your new plan file matching the schema in `app/src/data/plan-schema.json`.
-2. Add your plan to the list in `app/src/config.ts`.
-3. Verify your plan loads and parses correctly by running the application.
+1. Create your new plan file matching the schema in `app/src/data/plan-schema.json`, including catalog metadata (`shortName`, `startingMi`, `peakMi`) in the YAML header.
+2. Regenerate the catalog: `node scripts/generate-manifest.js` (run from `app/`). No registry file needs editing — the catalog is generated from the YAML.
+3. Verify your plan loads and parses correctly by running the application, and run `npm run test` (it checks the metadata against the schedule).
 
 ## Pull Request Process
 

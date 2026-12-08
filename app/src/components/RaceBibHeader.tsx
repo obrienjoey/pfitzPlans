@@ -62,7 +62,7 @@ export const RaceBibHeader = ({
                     </p>
                     <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-pencil">
                         <span className="font-data tabular-nums">{format(schedule.raceDate, 'EEEE, MMMM d, yyyy')}</span>
-                        <span className="border-l border-rule pl-3">{planName}</span>
+                        <span className="border-l border-rule pl-3" data-testid="today-plan-name">{planName}</span>
                     </p>
                 </div>
                 <div className="text-left sm:text-right min-w-0">

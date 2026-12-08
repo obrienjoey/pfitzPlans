@@ -159,6 +159,7 @@ const DayCardContent = ({
             <span className="flex-1 min-w-0 lg:flex-none lg:w-[400px] flex flex-col justify-center gap-0.5 text-left">
                 <span className="flex items-baseline gap-2 min-w-0">
                     <span
+                        data-testid="workout-title"
                         className={clsx(
                             "text-sm truncate block",
                             status === 'skipped' && "line-through opacity-60"
@@ -252,7 +253,7 @@ const DayCardContent = ({
                             {paceString}
                         </span>
                     )}
-                    <span className={clsx(
+                    <span data-testid="workout-distance" className={clsx(
                         "font-data text-sm font-bold whitespace-nowrap w-auto sm:w-[76px] text-right",
                         isRest ? "text-pencil font-normal" : "text-ink",
                         isRaceDayCard && "text-marker"

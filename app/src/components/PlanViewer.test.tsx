@@ -4,7 +4,7 @@ import { PlanViewer } from './PlanViewer';
 import { usePlanStore } from '../store/usePlanStore';
 import { fetchPlan } from '../lib/parser';
 import type { Plan } from '../types';
-import type { PlanInfo } from '../config';
+import type { PlanInfo } from '../types';
 
 vi.mock('../lib/parser', () => ({
     fetchPlan: vi.fn(),

@@ -37,11 +37,18 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/setupTests.ts',
     exclude: [...configDefaults.exclude, '**/tests/e2e/**'],
-    // Report-only: no thresholds, so coverage can never fail a build.
-    // Raise to gates once the baseline is above the floor.
+    // Coverage floor: thresholds sit just below the measured baseline
+    // (77.6% stmts / 73.4% branches / 74.3% funcs / 78.8% lines) so a
+    // regression fails CI but normal churn does not. Raise as coverage grows.
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
+      thresholds: {
+        statements: 75,
+        branches: 70,
+        functions: 70,
+        lines: 76,
+      },
     },
   },
 })

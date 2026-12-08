@@ -28,6 +28,18 @@
                 "100M"
             ]
         },
+        "shortName": {
+            "type": "string",
+            "minLength": 1
+        },
+        "startingMi": {
+            "type": "number",
+            "minimum": 1
+        },
+        "peakMi": {
+            "type": "number",
+            "minimum": 1
+        },
         "units": {
             "enum": [
                 "mi",

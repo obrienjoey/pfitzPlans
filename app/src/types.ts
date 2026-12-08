@@ -41,9 +41,28 @@ export interface Plan {
     name: string;
     description?: string;
     type: PlanType;
+    /** Section-relative display label (e.g. "Schedule 1", "18 weeks · up to 55 mi"). */
+    shortName?: string;
+    /** First-week mileage in the plan's source units (mi). */
+    startingMi?: number;
+    /** Peak-week mileage in the plan's source units (mi). */
+    peakMi?: number;
     units: "mi" | "km";
     source?: string;
     schedule: Week[];
+}
+
+/** Catalog entry shown in pickers — generated from plan YAML by scripts/generate-manifest.js. */
+export interface PlanInfo {
+    id: string;
+    name: string;
+    description: string;
+    type: 'Marathon' | 'Half Marathon' | '5K' | '10K';
+    weeks: number;
+    path: string;
+    shortName?: string;
+    startingMi?: number;
+    peakMi?: number;
 }
 
 export interface RenderedWorkout extends Workout {

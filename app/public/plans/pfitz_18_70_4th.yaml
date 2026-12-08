@@ -5,6 +5,9 @@ description: |-
 units: mi
 source: https://www.amazon.com/dp/1718237472
 type: Marathon
+shortName: '18 weeks · 55–70 mi'
+startingMi: 53
+peakMi: 70
 schedule:
 # Training Block 1 - Endurance
 # Weeks to goal: 17

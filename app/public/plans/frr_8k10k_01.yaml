@@ -11,6 +11,9 @@ description: '"8K-10K Schedule 1: 30 to 42 Miles (48-67 km) per Week" from "Fast
 units: mi
 source: https://www.amazon.com/Faster-Road-Racing-Half-Marathon/dp/1450470459
 type: 10K
+shortName: 'Schedule 1'
+startingMi: 30
+peakMi: 42
 schedule:
 - workouts:
   - title: Rest or cross-training

@@ -24,11 +24,17 @@ jobs:
         run: npm install
         working-directory: app
 
-      # Non-blocking: this is a static site (devDeps never ship), so audit is a
-      # signal for reviewers, not a gate. Current tree has known dev-only
-      # findings (e.g. vitest <4.1 UI-server advisory). Flip to blocking once
-      # the baseline is clean.
-      - name: Audit dependencies
+      # Blocking gate for what actually ships: production dependencies of
+      # this static site must be free of high/critical advisories.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: app
+
+      # Non-blocking signal for the full tree: remaining findings are in
+      # dev-only tooling (Vite/Vitest/ws dev-server stack) that never ships.
+      # Surface them for reviewers; flip to blocking once the dev baseline
+      # is clean.
+      - name: Audit all dependencies (dev tooling, non-blocking)
         run: npm audit --audit-level=high
         working-directory: app
         continue-on-error: true

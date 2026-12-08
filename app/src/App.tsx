@@ -6,7 +6,6 @@ import { Header } from './components/Header';
 import { LandingHero } from './components/LandingHero';
 import { PlanSelector } from './components/PlanSelector';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { AVAILABLE_PLANS } from './config';
 import { isValidRaceDistance, parseTimeString } from './lib/paceCalculator';
 import { MAX_RACE_YEAR, MIN_RACE_YEAR } from './lib/constants';
 
@@ -57,8 +56,8 @@ function App() {
       })
       .catch(err => {
         console.error(err);
-        // Fallback to static AVAILABLE_PLANS in config.ts
-        setAvailablePlans(AVAILABLE_PLANS);
+        // Keep the bundled fallback catalog (generated from the same YAML
+        // in src/data/plans.json, already the store's initial state).
         setManifestLoaded(true);
       });
   }, []);

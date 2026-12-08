@@ -21,8 +21,8 @@ A local-first, static web application to visualize marathon training plans.
 
 ## Adding Plans
 
-1.  Add your YAML plan file to `public/plans/`.
-2.  Update `src/config.ts` to include the new plan in the list.
+1.  Add your YAML plan file to `public/plans/`, with catalog metadata (`shortName`, `startingMi`, `peakMi`) in its header.
+2.  Run `node scripts/generate-manifest.js` to regenerate the catalog (`public/plans/manifest.json` + bundled fallback `src/data/plans.json`). There is no hand-edited registry.
 
 ## Deployment
 

@@ -22,6 +22,9 @@ export default defineConfig({
     command: 'npm run dev',
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
-    timeout: 10 * 1000,
+    // Cold starts (npm install + predev manifest generation + Vite boot)
+    // regularly exceed 10s on Windows/CI runners; 60s avoids spurious
+    // "server did not start" failures unrelated to the tests.
+    timeout: 60 * 1000,
   },
 });

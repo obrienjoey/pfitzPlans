@@ -79,17 +79,15 @@ Plans are declared as static YAML configuration files under `app/public/plans/`.
 
 1. Write a plan YAML file following the JSON Schema declared at `app/src/data/plan-schema.json`.
 2. Give every trainable workout an explicit `zone:` (`VO2 Max`, `Lactate Threshold`, `General Aerobic`, `Long Run`, `Marathon`, `Recovery`, `Speed 300m`, `Speed 200m`, `Race Equivalent`). Rest days, tune-up races, goal races and dress rehearsals stay unzoned. CI fails if a trainable workout is missing its zone or if the zone disagrees with the title heuristic (`scripts/backfill-zones.js` can generate them).
-2. Add your plan information entry to the registry in `app/src/config.ts`:
-   ```typescript
-   {
-       id: 'my_new_plan',
-       name: 'My Custom Plan / 50-60 mi',
-       type: 'Marathon',
-       weeks: 12,
-       path: 'plans/my_new_plan.yaml'
-   }
+2. Add the catalog metadata to the YAML header — there is no separate registry to edit (the catalog is generated from the YAML):
+   ```yaml
+   shortName: '12 weeks · 50–60 mi'
+   startingMi: 40
+   peakMi: 60
    ```
-3. Run the application locally to verify it parses and renders correctly.
+   `planFiles.test.ts` checks these agree with the schedule's first-week and peak-week volumes, and that the generated catalogs are in sync.
+3. Regenerate the catalogs and commit the results: `node scripts/generate-manifest.js` (updates `public/plans/manifest.json` and the bundled fallback `src/data/plans.json`; `npm run dev`/`build` run it automatically).
+4. Run the application locally to verify it parses and renders correctly.
 
 ---
 

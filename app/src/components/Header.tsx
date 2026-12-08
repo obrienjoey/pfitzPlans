@@ -4,6 +4,7 @@ import { format, differenceInCalendarDays } from 'date-fns';
 import { usePlanStore } from '../store/usePlanStore';
 import { CalibrationForm } from './CalibrationForm';
 import { ThemeToggle } from './ThemeToggle';
+import type { PlanInfo } from '../types';
 
 /**
  * Header — sticky bar with an interactive telemetry chip that opens the shared
@@ -11,25 +12,12 @@ import { ThemeToggle } from './ThemeToggle';
  * desktop and a bottom drawer on mobile.
  */
 
-/** Compact runner shorthand so the chip never truncates mid-word.
- *  "Pfitzinger/Douglas: Up to 55 miles per week, 18-week schedule" → "Mar 18wk, ≤55 mi"
- *  "Faster Road Racing: 5K Schedule 1" → "5K S1" */
-const shortPlanChip = (plan?: { name: string; type: string; weeks: number }): string => {
+/** Compact runner shorthand so the chip never truncates mid-word. The
+ *  short label is authored once in the plan YAML (`shortName:`) and carried
+ *  through the generated catalog — no regex-parsing of book titles. */
+const shortPlanChip = (plan?: PlanInfo): string => {
     if (!plan) return 'Select Plan';
-    const sched = plan.name.match(/schedule\s*(\d+)/i)?.[1];
-    if (/faster road racing/i.test(plan.name) && sched) {
-        return `${plan.type} S${sched}`;
-    }
-    const upTo = plan.name.match(/up to\s*(\d+)\s*mi/i)?.[1];
-    if (upTo) {
-        const prefix = plan.type === 'Marathon' ? 'Mar' : plan.type === 'Half Marathon' ? 'HM' : plan.type;
-        return `${prefix} ${plan.weeks}wk, ≤${upTo} mi`;
-    }
-    const range = plan.name.match(/(\d+)\s*[–-]\s*(\d+)\s*mi/i);
-    if (range) {
-        const prefix = plan.type === 'Marathon' ? 'Mar' : plan.type === 'Half Marathon' ? 'HM' : plan.type;
-        return `${prefix} ${plan.weeks}wk, ${range[1]}–${range[2]} mi`;
-    }
+    if (plan.shortName) return plan.shortName;
     return plan.weeks ? `${plan.type} ${plan.weeks}wk` : plan.name;
 };
 

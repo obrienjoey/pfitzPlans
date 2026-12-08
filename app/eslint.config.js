@@ -6,7 +6,9 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // Generated/local artifacts are not linted: coverage reports and dist
+  // output otherwise emit phantom warnings (and .scratch prototypes are WIP).
+  globalIgnores(['dist', 'coverage', '.scratch', 'test-results']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

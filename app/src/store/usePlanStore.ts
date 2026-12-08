@@ -1,10 +1,18 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { format, parseISO, isValid, startOfDay } from 'date-fns';
-import { AVAILABLE_PLANS, type PlanInfo } from '../config';
 import { MAX_RACE_YEAR, MIN_RACE_YEAR } from '../lib/constants';
 
-import type { RenderedPlan, ScheduleFingerprint } from '../types';
+import type { PlanInfo, RenderedPlan, ScheduleFingerprint } from '../types';
+import FALLBACK_PLANS_JSON from '../data/plans.json';
+
+/**
+ * Bundled catalog fallback, generated from the plan YAML by
+ * scripts/generate-manifest.js (src/data/plans.json). The runtime manifest
+ * fetch replaces it with identical data; if that fetch fails the runner
+ * still sees every plan. Never hand-edit — planFiles.test.ts gates drift.
+ */
+export const FALLBACK_PLANS = FALLBACK_PLANS_JSON as unknown as PlanInfo[];
 
 export type WorkoutStatus = 'completed' | 'skipped' | 'modified' | 'none';
 
@@ -120,7 +128,7 @@ export const migratePersistedState = (
     let mergedRaceInput = pState.raceInput;
     if (!mergedRaceInput && pState.goalTime) {
         const planId = pState.selectedPlanId || currentState.selectedPlanId;
-        const planType = (currentState.availablePlans || AVAILABLE_PLANS).find(p => p.id === planId)?.type;
+        const planType = (currentState.availablePlans || FALLBACK_PLANS).find(p => p.id === planId)?.type;
         if (planType === 'Half Marathon') {
             mergedRaceInput = { distance: 'Half Marathon', time: pState.goalTime };
         } else if (planType === '5K') {
@@ -162,7 +170,7 @@ export const migratePersistedState = (
 export const usePlanStore = create<PlanState>()(
     persist(
         (set, get) => ({
-            availablePlans: AVAILABLE_PLANS,
+            availablePlans: FALLBACK_PLANS,
             manifestLoaded: false,
             setAvailablePlans: (plans) => set({ availablePlans: plans }),
             setManifestLoaded: (loaded) => set({ manifestLoaded: loaded }),

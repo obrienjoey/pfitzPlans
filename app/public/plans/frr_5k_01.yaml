@@ -11,6 +11,9 @@ description: '"5K Schedule 1: 30 to 40 Miles (48-63 km) per Week" from "Faster R
 units: mi
 source: https://www.amazon.com/Faster-Road-Racing-Half-Marathon/dp/1450470459
 type: 5K
+shortName: 'Schedule 1'
+startingMi: 30
+peakMi: 40
 schedule:
 - workouts:
   - title: Rest or cross-training
