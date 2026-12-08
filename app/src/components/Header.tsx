@@ -189,11 +189,14 @@ export const Header = () => {
                 <div className="container mx-auto px-4 py-3 flex items-center justify-between gap-3 sm:gap-4 max-w-5xl min-w-0 w-full">
                     {/* Brand Logo & Title */}
                     <div className="flex items-center gap-2.5 shrink-0 min-w-0">
-                        <img
-                            src="pwa-512x512.png"
-                            alt=""
-                            className="w-8 h-8 object-cover"
-                        />
+                        {/* Inline mark sized for 32px: the 512px PWA icon carries
+                            padding that shrinks to an illegible squiggle up here.
+                            A coach's red-pen ellipse around the initial reads at any size. */}
+                        <svg viewBox="0 0 32 32" className="w-8 h-8 shrink-0" aria-hidden="true" focusable="false">
+                            <rect x="1" y="1" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-rule" />
+                            <ellipse cx="16" cy="16" rx="11.5" ry="9.5" fill="none" strokeWidth="2.4" transform="rotate(-8 16 16)" className="text-marker" stroke="currentColor" />
+                            <text x="16" y="21.5" textAnchor="middle" fontSize="17" fontWeight="700" fontFamily="'Barlow Condensed', sans-serif" className="text-ink" fill="currentColor">R</text>
+                        </svg>
                         <div>
                             <h1 className="font-display font-bold uppercase text-xl sm:text-2xl tracking-wide text-ink leading-none">
                                 RacePlans

@@ -139,7 +139,7 @@ const DayCardContent = ({
     const rowMain = (
         <>
             {/* Date with neat pen circle for today */}
-            <span className="w-14 flex-none flex items-center">
+            <span className="w-11 sm:w-14 flex-none flex items-center">
                 <span className={clsx(
                     "font-data text-[11px] tracking-wide relative inline-block px-1 py-0.5",
                     isToday ? "text-marker font-bold" : "text-pencil"
@@ -152,7 +152,11 @@ const DayCardContent = ({
             </span>
 
             {/* Title */}
-            <span className="flex-1 min-w-0 flex flex-col justify-center gap-0.5 text-left">
+            {/* Capped title column on desktop only: flex-1 pushed the pace/distance
+                cluster to the far right edge of the 1024px sheet, leaving a
+                whitespace chasm mid-row. On phones the title keeps flex-1 so
+                description + pace under it have room to breathe. */}
+            <span className="flex-1 min-w-0 lg:flex-none lg:w-[400px] flex flex-col justify-center gap-0.5 text-left">
                 <span className="flex items-baseline gap-2 min-w-0">
                     <span
                         className={clsx(
@@ -221,14 +225,14 @@ const DayCardContent = ({
             {/* Header row — expand is a real button (keyboard + screen-reader native);
                 rest rows are inert text. The sortable wrapper above is only the
                 drag transform target; the grip button below is the activator. */}
-            <div className="relative flex items-center gap-3 px-3 sm:px-4 py-2 min-h-[44px]">
+            <div className="relative flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 min-h-[44px]">
                 {expandable ? (
                     <button
                         type="button"
                         onClick={toggleExpand}
                         aria-expanded={expanded}
                         aria-label={`${expanded ? 'Hide' : 'Show'} details for ${displayTitle} on ${new Date(displayDate).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}`}
-                        className="flex-1 min-w-0 flex items-center gap-3 text-left self-stretch -my-2 py-2 rounded-none cursor-pointer hover:bg-ink/[0.02] transition-colors"
+                        className="flex-1 lg:flex-none min-w-0 max-w-full flex items-center gap-2 sm:gap-3 text-left self-stretch -my-2 py-2 rounded-none cursor-pointer hover:bg-ink/[0.02] transition-colors"
                     >
                         {rowMain}
                         <span aria-hidden="true" className={clsx("flex-none text-pencil text-[10px] transition-transform duration-200", expanded && "rotate-90")}>
@@ -236,20 +240,20 @@ const DayCardContent = ({
                         </span>
                     </button>
                 ) : (
-                    <div className="flex-1 min-w-0 flex items-center gap-3 self-stretch -my-2 py-2">
+                    <div className="flex-1 lg:flex-none min-w-0 max-w-full flex items-center gap-2 sm:gap-3 self-stretch -my-2 py-2">
                         {rowMain}
                     </div>
                 )}
 
                 {/* Distance & Action triggers */}
-                <div className="flex-none flex items-center gap-3">
+                <div className="flex-none flex items-center gap-2 sm:gap-3">
                     {paceString && !isRest && zone && (
                         <span className="hidden lg:inline font-data text-xs whitespace-nowrap text-ink">
                             {paceString}
                         </span>
                     )}
                     <span className={clsx(
-                        "font-data text-sm font-bold whitespace-nowrap w-[76px] text-right",
+                        "font-data text-sm font-bold whitespace-nowrap w-auto sm:w-[76px] text-right",
                         isRest ? "text-pencil font-normal" : "text-ink",
                         isRaceDayCard && "text-marker"
                     )}>
