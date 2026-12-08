@@ -62,14 +62,15 @@ const WeekSummaryRow = ({ week, weekIndex, units, actualVolume, onOpen }: {
                 {String(week.weekNumber).padStart(2, '0')}
             </span>
             <span className="flex-1 min-w-0">
-                <span className="block font-data text-[11px] text-pencil truncate">
-                    {format(week.weekStart, 'MMM d')} – {format(week.weekEnd, 'MMM d')} · {label}
+                <span className="flex flex-wrap items-center gap-x-2 text-xs text-pencil">
+                    <span className="font-data tabular-nums">{format(week.weekStart, 'MMM d')} – {format(week.weekEnd, 'MMM d')}</span>
+                    <span className="border-l border-rule pl-2">{label}</span>
                 </span>
                 <span className="block text-xs text-pencil truncate">
                     {qualityCount > 0
                         ? `${qualityCount} quality ${qualityCount === 1 ? 'session' : 'sessions'}`
                         : 'Easy week'}
-                    {actualVolume != null && actualVolume > 0 ? ` · ${actualVolume} logged` : ''}
+                    {actualVolume != null && actualVolume > 0 ? <span className="ml-2 border-l border-rule pl-2">{actualVolume} logged</span> : ''}
                 </span>
             </span>
             {volume.average > 0 && (
@@ -328,6 +329,18 @@ export const PlanViewer = () => {
             onDragEnd={handleDragEnd}
         >
             <div className="space-y-5 animate-in">
+                {/* Print-only running head: a paper plan sheet names its plan,
+                    race, units and print date (typography/print cleanup). */}
+                <div className="hidden print:block border-b-2 border-ink pb-3">
+                    <p className="font-display font-bold text-xl text-ink">{planName}</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-pencil">
+                        <span>Race day <span className="font-data tabular-nums text-ink">{format(validSchedule.raceDate, 'EEEE, MMMM d, yyyy')}</span></span>
+                        <span className="border-l border-rule pl-3">{validSchedule.weeks.length} weeks</span>
+                        <span className="border-l border-rule pl-3">Peak <span className="font-data tabular-nums text-ink">{peakVolume} {units}</span></span>
+                        <span className="border-l border-rule pl-3">Printed <span className="font-data tabular-nums text-ink">{format(new Date(), 'MMMM d, yyyy')}</span></span>
+                    </p>
+                </div>
+
                 {/* Countdown bib first (P0 fold-in, variant C): days to race and
                     today's workout lead; plan actions are quiet links in its
                     footer instead of a competing button row. */}
@@ -342,24 +355,22 @@ export const PlanViewer = () => {
                         {confirmingReset ? (
                             <>
                                 <span className="text-xs text-pencil mr-1">Clear this plan and its workout logs?</span>
-                                <button type="button" onClick={handleStartOver} className="px-2.5 py-1.5 min-h-[36px] bg-marker hover:bg-marker/90 text-paper font-data text-[11px] font-bold rounded-none transition-colors">
+                                <button type="button" onClick={handleStartOver} className="px-2.5 py-1.5 min-h-[36px] bg-marker hover:bg-marker/90 text-paper text-xs font-bold rounded-none transition-colors">
                                     Yes, start over
                                 </button>
-                                <button type="button" onClick={() => setConfirmingReset(false)} className="px-2.5 py-1.5 min-h-[36px] text-pencil hover:text-ink font-data text-[11px] font-bold">
+                                <button type="button" onClick={() => setConfirmingReset(false)} className="px-2.5 py-1.5 min-h-[36px] text-pencil hover:text-ink text-xs font-bold">
                                     Cancel
                                 </button>
                             </>
                         ) : (
                             <>
-                                <button type="button" onClick={handleExportCalendar} className="text-[11px] font-data font-semibold text-pencil hover:text-marker underline underline-offset-4 min-h-[36px] px-1">
+                                <button type="button" onClick={handleExportCalendar} className="text-xs font-semibold text-pencil hover:text-marker underline underline-offset-4 min-h-[36px] px-1">
                                     Export to calendar (.ics)
                                 </button>
-                                <span aria-hidden="true" className="text-pencil/40">·</span>
-                                <button type="button" onClick={handleCopyShareLink} aria-live="polite" className="text-[11px] font-data font-semibold text-pencil hover:text-marker underline underline-offset-4 min-h-[36px] px-1">
+                                <button type="button" onClick={handleCopyShareLink} aria-live="polite" className="text-xs font-semibold text-pencil hover:text-marker underline underline-offset-4 min-h-[36px] px-1">
                                     {linkCopied ? 'Link copied' : 'Copy share link'}
                                 </button>
-                                <span aria-hidden="true" className="text-pencil/40">·</span>
-                                <button type="button" onClick={() => setConfirmingReset(true)} className="text-[11px] font-data font-semibold text-pencil hover:text-marker underline underline-offset-4 min-h-[36px] px-1">
+                                <button type="button" onClick={() => setConfirmingReset(true)} className="text-xs font-semibold text-pencil hover:text-marker underline underline-offset-4 min-h-[36px] px-1">
                                     Start over
                                 </button>
                             </>
@@ -413,7 +424,7 @@ export const PlanViewer = () => {
                         style={{ width: 'min(90vw, 56rem)' }}
                     >
                         <div className="relative">
-                            <span className="absolute -top-3 left-4 z-20 px-2.5 py-0.5 bg-ink text-paper font-data text-[10px] font-bold shadow" aria-hidden="true">
+                            <span className="absolute -top-3 left-4 z-20 px-2.5 py-0.5 bg-ink text-paper text-[11px] font-bold shadow" aria-hidden="true">
                                 Reordering
                             </span>
                             <DayCard

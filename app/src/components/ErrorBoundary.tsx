@@ -53,7 +53,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="pt-2">
               <button
                 onClick={this.handleReset}
-                className="w-full py-3 px-6 rounded-none bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-bold text-sm uppercase tracking-[0.12em] font-data transition-colors"
+                className="w-full py-3 px-6 rounded-none bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-bold text-sm transition-colors"
               >
                 Clear data and restart
               </button>

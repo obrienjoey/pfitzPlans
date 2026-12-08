@@ -101,10 +101,11 @@ export const LandingHero = () => {
                         <p className="text-xs text-pencil mb-4">
                             Plan:{' '}
                             <strong className="text-ink">{planInfo?.name ?? 'none selected'}</strong>
-                            {' · '}
-                            <a href="#plan-schedules" className="underline underline-offset-4 text-ink font-semibold">
-                                Change plan below
-                            </a>
+                            <span className="ml-2 border-l border-rule pl-2">
+                                <a href="#plan-schedules" className="underline underline-offset-4 text-ink font-semibold">
+                                    Change plan below
+                                </a>
+                            </span>
                         </p>
                         <CalibrationForm
                             idPrefix="landing"
@@ -120,7 +121,7 @@ export const LandingHero = () => {
                                 disabled={seconds == null}
                                 aria-describedby="landing-build-hint"
                                 aria-label={planInfo ? `Build my schedule for ${planInfo.name}` : 'Build my schedule'}
-                                className="w-full sm:w-auto py-2.5 px-6 min-h-[44px] bg-marker hover:bg-marker/90 active:bg-marker/80 disabled:opacity-40 disabled:pointer-events-none text-paper font-data font-bold text-sm transition-colors whitespace-normal min-[400px]:whitespace-nowrap"
+                                className="w-full sm:w-auto py-2.5 px-6 min-h-[44px] bg-marker hover:bg-marker/90 active:bg-marker/80 disabled:opacity-40 disabled:pointer-events-none text-paper font-bold text-sm transition-colors whitespace-normal min-[400px]:whitespace-nowrap"
                             >
                                 Build my schedule
                             </button>
@@ -143,20 +144,20 @@ export const LandingHero = () => {
                         <div className="h-1.5 bg-marker" aria-hidden="true" />
                         <div className="px-4 sm:px-5 pt-3 pb-4 min-w-0">
                             <div className="flex items-baseline justify-between gap-3 min-w-0">
-                                <figcaption className="font-data text-[11px] font-semibold text-pencil truncate">
+                                <figcaption className="text-xs font-semibold text-pencil truncate">
                                     Pace band
                                 </figcaption>
                                 <span className="font-data text-[11px] text-marker font-bold whitespace-nowrap shrink-0">
-                                    {planInfo ? `${planInfo.type} · ${planInfo.weeks} wk` : 'Select a plan'}
+                                    {planInfo ? `${planInfo.type}, ${planInfo.weeks} wk` : 'Select a plan'}
                                 </span>
                             </div>
 
                             <div aria-live="polite" className="mt-3">
                                 {preview ? (
                                     <>
-                                        <p className="font-data text-xs text-pencil">
-                                            Your <span className="text-ink font-bold">{raceInput?.time} {raceInput?.distance}</span> points to a{' '}
-                                            <span className="text-ink font-bold">
+                                        <p className="text-xs text-pencil">
+                                            Your <span className="font-data text-ink font-bold">{raceInput?.time} {raceInput?.distance}</span> points to a{' '}
+                                            <span className="font-data text-ink font-bold">
                                                 {formatTimeHMS(
                                                     preview.equivalents[
                                                         planInfo?.type === 'Half Marathon'
@@ -184,7 +185,7 @@ export const LandingHero = () => {
                                                 >
                                                     <dt
                                                         className={clsx(
-                                                            'font-data text-[10px] font-bold',
+                                                            'font-data text-[11px] font-bold',
                                                             s.isBase ? 'text-marker' : 'text-pencil',
                                                         )}
                                                     >
@@ -197,14 +198,14 @@ export const LandingHero = () => {
                                                 </div>
                                             ))}
                                         </dl>
-                                        <p className="font-data text-[11px] text-pencil mt-3 tabular-nums">
-                                            LT <span className="text-ink font-bold">{paceOf('Lactate Threshold')}</span>
-                                            {' · '}VO₂ <span className="text-ink font-bold">{paceOf('VO2 Max')}</span>
+                                        <p className="text-xs text-pencil mt-3 flex flex-wrap gap-x-4 gap-y-1">
+                                            <span>LT <span className="font-data font-bold text-ink tabular-nums">{paceOf('Lactate Threshold')}</span></span>
+                                            <span>VO₂ <span className="font-data font-bold text-ink tabular-nums">{paceOf('VO2 Max')}</span></span>
                                         </p>
                                     </>
                                 ) : (
                                     <div className="border border-dashed border-pencil/50 bg-paper/60 px-3 py-4 text-center">
-                                        <p className="font-data text-xs font-bold text-ink">No result entered yet</p>
+                                        <p className="text-sm font-bold text-ink">No result entered yet</p>
                                         <p className="text-xs text-pencil mt-1 leading-relaxed">
                                             Type a recent finish time and this band fills in with your
                                             goal time and training paces. Nothing here is guessed.
@@ -215,7 +216,7 @@ export const LandingHero = () => {
                         </div>
                         <div className="pace-perf h-3 border-t border-rule bg-paper" aria-hidden="true" />
                     </div>
-                    <p className="font-data text-[11px] text-pencil mt-3">
+                    <p className="text-xs text-pencil mt-3">
                         {preview
                             ? 'Tear this off for race day — every workout in your plan carries these paces.'
                             : 'Your tear-off race-day pace band will appear here.'}

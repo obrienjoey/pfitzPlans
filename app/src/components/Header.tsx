@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { format } from 'date-fns';
+import { format, differenceInCalendarDays } from 'date-fns';
 import { usePlanStore } from '../store/usePlanStore';
 import { CalibrationForm } from './CalibrationForm';
 import { ThemeToggle } from './ThemeToggle';
@@ -12,7 +12,7 @@ import { ThemeToggle } from './ThemeToggle';
  */
 
 /** Compact runner shorthand so the chip never truncates mid-word.
- *  "Pfitzinger/Douglas: Up to 55 miles per week, 18-week schedule" → "Mar 18wk · ≤55 mi"
+ *  "Pfitzinger/Douglas: Up to 55 miles per week, 18-week schedule" → "Mar 18wk, ≤55 mi"
  *  "Faster Road Racing: 5K Schedule 1" → "5K S1" */
 const shortPlanChip = (plan?: { name: string; type: string; weeks: number }): string => {
     if (!plan) return 'Select Plan';
@@ -23,12 +23,12 @@ const shortPlanChip = (plan?: { name: string; type: string; weeks: number }): st
     const upTo = plan.name.match(/up to\s*(\d+)\s*mi/i)?.[1];
     if (upTo) {
         const prefix = plan.type === 'Marathon' ? 'Mar' : plan.type === 'Half Marathon' ? 'HM' : plan.type;
-        return `${prefix} ${plan.weeks}wk · ≤${upTo} mi`;
+        return `${prefix} ${plan.weeks}wk, ≤${upTo} mi`;
     }
     const range = plan.name.match(/(\d+)\s*[–-]\s*(\d+)\s*mi/i);
     if (range) {
         const prefix = plan.type === 'Marathon' ? 'Mar' : plan.type === 'Half Marathon' ? 'HM' : plan.type;
-        return `${prefix} ${plan.weeks}wk · ${range[1]}–${range[2]} mi`;
+        return `${prefix} ${plan.weeks}wk, ${range[1]}–${range[2]} mi`;
     }
     return plan.weeks ? `${plan.type} ${plan.weeks}wk` : plan.name;
 };
@@ -118,6 +118,14 @@ export const Header = () => {
 
     const planInfo = availablePlans.find(p => p.id === selectedPlanId);
     const formattedRaceDate = raceDate ? format(new Date(raceDate), 'MMM d, yyyy') : 'Set race date';
+    const daysToRace = raceDate ? differenceInCalendarDays(new Date(raceDate), new Date()) : null;
+    const countdownLabel = daysToRace == null
+        ? null
+        : daysToRace > 0
+            ? `${daysToRace} days to race`
+            : daysToRace === 0
+                ? 'Race day'
+                : `${-daysToRace} days since race`;
 
     // Mobile Bottom Sheet Portal
     const mobileSheet = isOpen ? createPortal(
@@ -173,7 +181,7 @@ export const Header = () => {
                 <div className="flex-none px-4 py-4 border-t border-rule bg-card">
                     <button
                         onClick={() => { setIsOpen(false); setDragOffset(0); }}
-                        className="w-full py-3 bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-bold font-data text-sm transition-colors"
+                        className="w-full py-3 bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-bold text-sm transition-colors"
                     >
                         Done
                     </button>
@@ -201,7 +209,7 @@ export const Header = () => {
                             <h1 className="font-display font-bold uppercase text-xl sm:text-2xl tracking-wide text-ink leading-none">
                                 RacePlans
                             </h1>
-                            <p className="text-[11px] text-pencil hidden sm:block">
+                            <p className="text-xs text-pencil hidden sm:block">
                                 Interactive training log
                             </p>
                         </div>
@@ -213,7 +221,7 @@ export const Header = () => {
                             ref={triggerRef}
                             onClick={() => setIsOpen(!isOpen)}
                             aria-expanded={isOpen}
-                            aria-label={`Open plan settings. Current: ${planInfo ? planInfo.name : 'no plan'}, ${raceInput ? `${raceInput.distance} ${raceInput.time}` : 'no recent result entered'}, ${formattedRaceDate}`}
+                            aria-label={`Open plan settings. Race: ${formattedRaceDate}${countdownLabel ? `, ${countdownLabel}` : ''}. Plan: ${planInfo ? planInfo.name : 'none selected'}. ${raceInput ? `Recent result ${raceInput.distance} ${raceInput.time}` : 'No recent result entered'}`}
                             title={planInfo ? planInfo.name : 'Select plan'}
                             className={`group relative flex items-center gap-2 sm:gap-3 px-3 py-2 sm:px-3.5 border transition-all duration-200 text-left bg-card min-w-0 max-w-[calc(100vw-8rem)] sm:max-w-full overflow-hidden ${
                                 isOpen
@@ -222,24 +230,29 @@ export const Header = () => {
                             }`}
                         >
                             <div className="w-2 h-2 rounded-full bg-marker shrink-0" aria-hidden="true" />
+                            {/* Race date + countdown lead (the glanceable runner fact);
+                                plan/result are secondary and yield on small screens. */}
                             <div className="flex flex-row items-center gap-2 min-w-0 overflow-hidden">
-                                <span className="font-data font-bold text-xs text-ink whitespace-nowrap truncate min-w-0 max-w-[40vw] sm:max-w-none">
-                                    {shortPlanChip(planInfo)}
-                                </span>
-                                {raceInput && (
-                                    <>
-                                        <span className="text-pencil/50 shrink-0" aria-hidden="true">|</span>
-                                        <span className="font-data text-[11px] text-pencil whitespace-nowrap truncate min-w-0 hidden min-[400px]:inline">
-                                            {raceInput.distance} {shortTime(raceInput.time)}
-                                        </span>
-                                    </>
-                                )}
-                                <span className="text-pencil/50 hidden md:inline shrink-0" aria-hidden="true">|</span>
-                                <span className={`font-data text-[11px] font-semibold hidden md:inline whitespace-nowrap ${raceDate ? 'text-marker' : 'text-pencil'}`}>
+                                <span className={`font-data font-bold text-xs whitespace-nowrap ${raceDate ? 'text-marker' : 'text-ink'}`}>
                                     {formattedRaceDate}
                                 </span>
+                                {countdownLabel && (
+                                    <span className="hidden min-[420px]:inline text-xs text-pencil whitespace-nowrap">
+                                        {countdownLabel}
+                                    </span>
+                                )}
+                                <span className="hidden md:inline-flex items-center gap-2 border-l border-rule pl-2.5 min-w-0">
+                                    <span className="font-data text-xs text-pencil whitespace-nowrap truncate">
+                                        {shortPlanChip(planInfo)}
+                                    </span>
+                                    {raceInput && (
+                                        <span className="font-data text-xs text-pencil whitespace-nowrap">
+                                            {raceInput.distance} {shortTime(raceInput.time)}
+                                        </span>
+                                    )}
+                                </span>
                             </div>
-                            <span className={`font-data text-xs text-pencil transition-transform duration-200 ml-1 shrink-0 ${isOpen ? 'rotate-180 text-marker' : 'group-hover:text-ink'}`} aria-hidden="true">
+                            <span className={`text-xs text-pencil transition-transform duration-200 ml-1 shrink-0 ${isOpen ? 'rotate-180 text-marker' : 'group-hover:text-ink'}`} aria-hidden="true">
                                 ▾
                             </span>
                         </button>
@@ -249,7 +262,7 @@ export const Header = () => {
                             <button
                                 onClick={() => usePlanStore.getState().setUnits(units === 'mi' ? 'km' : 'mi')}
                                 aria-label="Toggle units of measurement"
-                                className="px-2.5 py-1.5 bg-card border border-rule hover:border-pencil/60 text-xs font-bold text-ink font-data transition-colors"
+                                className="px-2.5 py-1.5 bg-card border border-rule hover:border-pencil/60 text-xs font-bold text-ink transition-colors"
                                 title="Toggle Units"
                             >
                                 {units}
@@ -270,7 +283,7 @@ export const Header = () => {
                                     </div>
                                     <button
                                         onClick={() => setIsOpen(false)}
-                                        className="text-pencil hover:text-ink p-1 font-data text-xs"
+                                        className="text-pencil hover:text-ink p-1 text-xs"
                                         aria-label="Close popover"
                                     >
                                         ✕
@@ -282,7 +295,7 @@ export const Header = () => {
                                 <div className="mt-5 pt-3 border-t border-rule flex justify-end">
                                     <button
                                         onClick={() => setIsOpen(false)}
-                                        className="px-4 py-3 bg-marker hover:bg-marker/90 text-paper font-data font-bold text-sm transition-colors min-h-[44px]"
+                                        className="px-4 py-3 bg-marker hover:bg-marker/90 text-paper font-bold text-sm transition-colors min-h-[44px]"
                                     >
                                         Done
                                     </button>

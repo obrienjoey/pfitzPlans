@@ -169,7 +169,7 @@ export const PaceChart = ({
             >
                 <div>
                     <h3 className="font-display font-semibold text-xl text-ink">Training paces</h3>
-                    <p className="text-xs text-pencil font-data mt-0.5">Based on your {(raceInput?.time ?? '').replace(/^0:/, '')} {raceInput?.distance} race</p>
+                    <p className="text-xs text-pencil mt-0.5">Based on your {(raceInput?.time ?? '').replace(/^0:/, '')} {raceInput?.distance} race</p>
                 </div>
                 <div className={clsx("text-pencil transition-transform duration-200", isOpen && "rotate-180")}>
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
@@ -183,7 +183,7 @@ export const PaceChart = ({
                     {(frrWarning === 'low' || frrWarning === 'high') && (
                         <div
                             role="note"
-                            className="border border-marker/40 bg-marker/5 px-3 py-2 font-data text-xs text-ink"
+                            className="border border-marker/40 bg-marker/5 px-3 py-2 text-xs text-ink"
                         >
                             {frrWarning === 'low'
                                 ? 'Recent result is faster than the Faster Road Racing table — paces are clamped to the fastest row and may be conservative.'
@@ -206,7 +206,7 @@ export const PaceChart = ({
                                             isGoal ? "bg-marker/5 border-marker" : "bg-card border-rule"
                                         )}
                                     >
-                                        <span className={clsx("font-data text-[10px] uppercase font-bold", isGoal ? "text-marker" : "text-pencil")}>
+                                        <span className={clsx("text-[11px] font-bold", isGoal ? "text-marker" : "text-pencil")}>
                                             {label} {isGoal && "★"}
                                         </span>
                                         <span className="font-data font-bold text-lg text-ink">
@@ -241,9 +241,9 @@ export const PaceChart = ({
                                                     className="w-2 h-2 rounded-full flex-none"
                                                     style={{ backgroundColor: zoneColor(zone) ?? 'var(--ink)' }}
                                                 />
-                                                <span className="font-data font-bold text-sm text-ink whitespace-nowrap">{zone}</span>
+                                                <span className="font-bold text-sm text-ink whitespace-nowrap">{zone}</span>
                                             </div>
-                                            {meta?.hr && <span className="block font-data text-[10px] text-pencil mt-0.5 ml-4">{meta.hr}</span>}
+                                            {meta?.hr && <span className="block text-xs text-pencil mt-0.5 ml-4">{meta.hr}</span>}
                                             {meta?.purpose && <p className="text-xs text-pencil mt-0.5 sm:hidden">{meta.purpose}</p>}
                                         </div>
                                         <div className="mt-2 sm:mt-0">
@@ -260,7 +260,7 @@ export const PaceChart = ({
                             })}
                         </div>
                         {/* Axis for the ladder bars: length encodes relative speed, not a share of anything. */}
-                        <div className="flex items-baseline justify-between gap-3 font-data text-[10px] text-pencil mt-1.5" aria-hidden="true">
+                        <div className="flex items-baseline justify-between gap-3 text-xs text-pencil mt-1.5" aria-hidden="true">
                             <span>Fastest</span>
                             <span className="text-center">Bar length shows relative speed — longer is faster</span>
                             <span>Slowest</span>
@@ -273,11 +273,11 @@ export const PaceChart = ({
                             <div className="text-xs font-semibold text-pencil mb-2.5">
                                 Track splits at VO2 max pace
                             </div>
-                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 font-data">
+                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                                 {trackIntervals.map(t => (
                                     <div key={t.distance} className="bg-paper/50 border border-rule p-2.5 text-center">
-                                        <div className="text-[10px] text-pencil uppercase font-bold">{t.distance}</div>
-                                        <div className="text-sm font-bold text-ink mt-0.5">{t.time}</div>
+                                        <div className="text-xs text-pencil font-bold">{t.distance}</div>
+                                        <div className="font-data tabular-nums text-sm font-bold text-ink mt-0.5">{t.time}</div>
                                     </div>
                                 ))}
                             </div>

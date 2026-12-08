@@ -53,7 +53,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
                         aria-label={`${label} theme`}
                         title={`${label} theme`}
                         className={clsx(
-                            'flex items-center justify-center gap-1.5 px-2.5 py-1.5 min-h-[36px] font-data text-xs transition-colors',
+                            'flex items-center justify-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-semibold transition-colors',
                             active ? 'bg-ink text-paper font-bold' : 'text-pencil hover:text-ink',
                         )}
                     >

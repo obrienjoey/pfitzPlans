@@ -63,6 +63,14 @@
         overflow-x: clip;
     }
 
+    /*
+     * Type discipline (typography cleanup):
+     * - Barlow Condensed (font-display): headlines/numerals only.
+     * - Inter (font-sans): all labels, body, buttons, meta.
+     * - Spline Sans Mono (font-data): NUMBERS ONLY — paces, times, dates,
+     *   volumes. If a string is words, it is not mono.
+     * Secondary text floors at text-xs (12px); no 10/11px pencil text.
+     */
     body {
         @apply bg-paper text-ink antialiased transition-colors duration-300;
         font-feature-settings: "cv02", "cv03", "cv04", "cv11";
@@ -200,6 +208,29 @@ input[type=number] {
 
     body {
         background-image: none !important;
+        background-color: #fff !important;
+    }
+
+    /* Paper-white in BOTH themes: without this a dark-mode user prints
+       full-bleed dark slabs — and with only the backgrounds forced, their
+       light ink would vanish on white. Re-declare the light palette here
+       (unlayered, so it beats the layered .dark vars) and force card grounds. */
+    :root {
+        --paper: 238 237 234;
+        --card: 248 247 245;
+        --ink: 38 38 38;
+        --pencil: 95 95 95;
+        --marker: 196 40 32;
+        --rule: rgba(38, 38, 38, 0.12);
+        --chart-bar: #555555;
+        --chart-bar-hover: #262626;
+        --chart-current: #c42820;
+        --chart-grid: rgba(38, 38, 38, 0.08);
+        --chart-label: #5f5f5f;
+    }
+
+    .bg-card,
+    .bg-paper {
         background-color: #fff !important;
     }
 

@@ -106,15 +106,15 @@ export const PlanSelector = ({ selectedId, onSelect }: { selectedId: string, onS
                                                 {shortTitle(plan.name)}
                                             </span>
                                             {isSelected && (
-                                                <span aria-hidden="true" className="font-data flex-shrink-0 text-marker text-sm font-bold">✓</span>
+                                                <span aria-hidden="true" className="flex-shrink-0 text-marker text-sm font-bold">✓</span>
                                             )}
                                         </div>
                                         <p className="text-xs text-pencil mt-1 leading-relaxed line-clamp-2">
                                             {summarize(plan.description)}
                                         </p>
                                     </div>
-                                    <div className="font-data text-xs font-semibold text-pencil mt-3">
-                                        {plan.weeks} weeks{weeklyRange ? ` · ${weeklyRange}` : ''}
+                                    <div className="text-xs font-semibold text-pencil mt-3">
+                                        {plan.weeks} weeks{weeklyRange ? `, ${weeklyRange}` : ''}
                                     </div>
                                 </button>
                             );

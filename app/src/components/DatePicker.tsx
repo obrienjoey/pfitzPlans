@@ -222,7 +222,7 @@ export const DatePicker = ({ value, onChange, className, size = 'sm', placeholde
                                 <path fillRule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 01.02-1.06z" clipRule="evenodd" />
                             </svg>
                         </button>
-                        <span className="font-bold text-ink font-data" aria-live="polite">
+                        <span className="font-bold text-ink text-sm" aria-live="polite">
                             {format(currentMonth, 'MMMM yyyy')}
                         </span>
                         <button type="button" onClick={nextMonth} aria-label="Next month" className="p-1 min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-paper text-pencil hover:text-ink transition-colors">
@@ -232,7 +232,7 @@ export const DatePicker = ({ value, onChange, className, size = 'sm', placeholde
                         </button>
                     </div>
 
-                    <div className="grid grid-cols-7 mb-2 text-center text-xs font-semibold text-pencil uppercase tracking-wider font-data" aria-hidden="true">
+                    <div className="grid grid-cols-7 mb-2 text-center text-xs font-semibold text-pencil" aria-hidden="true">
                         {weeks.map(day => <div key={day}>{day}</div>)}
                     </div>
 

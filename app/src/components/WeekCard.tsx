@@ -59,20 +59,20 @@ export const WeekCard = ({
                     {String(week.weekNumber).padStart(2, '0')}
                 </div>
                 <div className="flex-1 min-w-0">
-                    <div className="font-data text-[11px] text-pencil">
+                    <div className="font-data text-xs text-pencil">
                         {format(week.weekStart, 'MMM d')} – {format(week.weekEnd, 'MMM d')}
-                        {isCurrentWeek && <span className="text-marker font-bold"> · this week</span>}
+                        {isCurrentWeek && <span className="ml-2 border-l border-marker/50 pl-2 font-sans text-marker font-bold">This week</span>}
                     </div>
                     <div className="text-xs text-pencil">
                         {label}
                         {qualityCount > 0 && (
-                            <span className="text-ink font-semibold"> · {qualityCount} quality {qualityCount === 1 ? 'session' : 'sessions'}</span>
+                            <span className="ml-2 border-l border-rule pl-2 text-ink font-semibold">{qualityCount} quality {qualityCount === 1 ? 'session' : 'sessions'}</span>
                         )}
                     </div>
                 </div>
                 {actualVolume != null && (
-                    <div className={`text-right flex-none font-data text-[10px] font-bold ${actualVolume > 0 ? 'text-ink' : 'text-pencil'}`}>
-                        {actualVolume > 0 ? `✓ ${actualVolume} logged` : '· 0 logged'}
+                    <div className={`text-right flex-none font-data text-[11px] font-bold ${actualVolume > 0 ? 'text-ink' : 'text-pencil'}`}>
+                        {actualVolume > 0 ? `✓ ${actualVolume} logged` : '0 logged'}
                     </div>
                 )}
                 {displayTotal.average > 0 && (

@@ -92,7 +92,7 @@ describe('MileageChart', () => {
             render(<MileageChart weeks={weeks} units="mi" />);
             // Today is in W6 → W1/W3 collapse into the disclosure, but peak W2
             // stays in the always-visible list with its flag.
-            expect(screen.getByText(/· peak/)).toBeInTheDocument();
+            expect(screen.getByText(/^peak$/)).toBeInTheDocument();
             expect(screen.getByText('W2').closest('details')).toBeNull();
             expect(screen.getByText('W3').closest('details')).not.toBeNull();
         } finally {

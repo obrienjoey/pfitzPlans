@@ -141,7 +141,7 @@ const DayCardContent = ({
             {/* Date with neat pen circle for today */}
             <span className="w-11 sm:w-14 flex-none flex items-center">
                 <span className={clsx(
-                    "font-data text-[11px] tracking-wide relative inline-block px-1 py-0.5",
+                    "font-data text-xs tracking-wide relative inline-block px-1 py-0.5",
                     isToday ? "text-marker font-bold" : "text-pencil"
                 )}>
                     {isToday && (
@@ -174,7 +174,7 @@ const DayCardContent = ({
                         {displayTitle}
                     </span>
                     {isRaceDayCard && (
-                        <span className="text-marker font-data text-[10px] font-bold flex-none">Race</span>
+                        <span className="text-marker text-[11px] font-bold flex-none">Race</span>
                     )}
                 </span>
                 {workout.description && (
@@ -188,7 +188,7 @@ const DayCardContent = ({
                     </span>
                 )}
                 {paceString && !isRest && zone && (
-                    <span className="lg:hidden font-data text-[11px] text-ink truncate block">
+                    <span className="lg:hidden font-data text-xs text-ink truncate block">
                         {paceString} <span className="text-pencil">/{units}</span>
                     </span>
                 )}
@@ -217,7 +217,7 @@ const DayCardContent = ({
 
             {/* Floating swap target badge */}
             {isOver && !isActive && (
-                <div className="absolute right-3 top-2 bg-ink text-paper font-data text-[10px] font-bold px-2 py-0.5 shadow z-10" aria-hidden="true">
+                <div className="absolute right-3 top-2 bg-ink text-paper text-[11px] font-bold px-2 py-0.5 shadow z-10" aria-hidden="true">
                     Drop to swap workout here
                 </div>
             )}
@@ -235,7 +235,7 @@ const DayCardContent = ({
                         className="flex-1 lg:flex-none min-w-0 max-w-full flex items-center gap-2 sm:gap-3 text-left self-stretch -my-2 py-2 rounded-none cursor-pointer hover:bg-ink/[0.02] transition-colors"
                     >
                         {rowMain}
-                        <span aria-hidden="true" className={clsx("flex-none text-pencil text-[10px] transition-transform duration-200", expanded && "rotate-90")}>
+                        <span aria-hidden="true" className={clsx("flex-none text-pencil text-xs transition-transform duration-200", expanded && "rotate-90")}>
                             ▸
                         </span>
                     </button>
@@ -293,11 +293,11 @@ const DayCardContent = ({
                                     onMouseDown={(e) => e.stopPropagation()}
                                     className="absolute right-0 top-8 z-30 w-32 bg-card border border-rule shadow-2xl p-1 flex flex-col gap-0.5 animate-in"
                                 >
-                                    <button type="button" role="menuitem" onClick={(e) => selectStatus('completed', e)} className="px-2.5 py-2 min-h-[44px] text-[11px] font-bold text-ink hover:bg-ink/5 font-data text-left">✓ Completed</button>
-                                    <button type="button" role="menuitem" onClick={(e) => selectStatus('modified', e)} className="px-2.5 py-2 min-h-[44px] text-[11px] font-bold text-marker hover:bg-marker/10 font-data text-left">✎ Modified</button>
-                                    <button type="button" role="menuitem" onClick={(e) => selectStatus('skipped', e)} className="px-2.5 py-2 min-h-[44px] text-[11px] font-bold text-pencil hover:bg-ink/5 font-data text-left">✗ Skipped</button>
+                                    <button type="button" role="menuitem" onClick={(e) => selectStatus('completed', e)} className="px-2.5 py-2 min-h-[44px] text-xs font-bold text-ink hover:bg-ink/5 text-left">✓ Completed</button>
+                                    <button type="button" role="menuitem" onClick={(e) => selectStatus('modified', e)} className="px-2.5 py-2 min-h-[44px] text-xs font-bold text-marker hover:bg-marker/10 text-left">✎ Modified</button>
+                                    <button type="button" role="menuitem" onClick={(e) => selectStatus('skipped', e)} className="px-2.5 py-2 min-h-[44px] text-xs font-bold text-pencil hover:bg-ink/5 text-left">✗ Skipped</button>
                                     {status !== 'none' && (
-                                        <button type="button" role="menuitem" onClick={(e) => selectStatus('none', e)} className="px-2.5 py-2 min-h-[44px] text-[11px] font-bold text-marker border-t border-rule mt-0.5 font-data text-left">↺ Clear</button>
+                                        <button type="button" role="menuitem" onClick={(e) => selectStatus('none', e)} className="px-2.5 py-2 min-h-[44px] text-xs font-bold text-marker border-t border-rule mt-0.5 text-left">↺ Clear</button>
                                     )}
                                 </div>
                             )}
@@ -328,17 +328,17 @@ const DayCardContent = ({
                                 className="w-2.5 h-2.5 rounded-full flex-none"
                                 style={{ backgroundColor: zc ?? 'var(--pencil)' }}
                             />
-                            <span className="font-data text-xs font-bold text-ink">
+                            <span className="text-xs font-bold text-ink">
                                 {zone || 'Workout target'}
                             </span>
                             {paceString && (
                                 <span className="font-data text-xs font-bold px-2 py-0.5 bg-card border border-rule text-ink">
-                                    {paceString} <span className="text-pencil font-normal text-[10px]">/{units}</span>
+                                    {paceString} <span className="text-pencil font-normal text-[11px]">/{units}</span>
                                 </span>
                             )}
                         </div>
                         {workout.distance && (
-                            <span className="font-data text-xs text-pencil">
+                            <span className="text-xs text-pencil">
                                 Target: <strong className="text-ink">{formatDistance(workout.distance, units)}</strong>
                             </span>
                         )}
@@ -355,11 +355,11 @@ const DayCardContent = ({
                     {/* Fast logging controls inside the docket */}
                     {weekIndex !== undefined && dayIndex !== undefined && (
                         <div className="flex items-center gap-2 mt-3 pt-2.5 border-t border-rule/60">
-                            <span className="text-[11px] font-semibold text-pencil mr-1">Log:</span>
+                            <span className="text-xs font-semibold text-pencil mr-1">Log:</span>
                             <button type="button"
                                 onClick={() => setWorkoutStatus(weekIndex, dayIndex, 'completed')}
                                 className={clsx(
-                                    "px-2 py-1 text-[11px] font-data font-bold border transition-colors",
+                                    "px-2 py-1 text-xs font-bold border transition-colors",
                                     status === 'completed'
                                         ? "bg-ink text-paper border-ink"
                                         : "bg-card border-rule text-ink hover:border-pencil"
@@ -370,7 +370,7 @@ const DayCardContent = ({
                             <button type="button"
                                 onClick={() => setWorkoutStatus(weekIndex, dayIndex, 'modified')}
                                 className={clsx(
-                                    "px-2 py-1 text-[11px] font-data font-bold border transition-colors",
+                                    "px-2 py-1 text-xs font-bold border transition-colors",
                                     status === 'modified'
                                         ? "bg-marker text-paper border-marker"
                                         : "bg-card border-rule text-marker hover:border-marker/50"
@@ -381,7 +381,7 @@ const DayCardContent = ({
                             <button type="button"
                                 onClick={() => setWorkoutStatus(weekIndex, dayIndex, 'skipped')}
                                 className={clsx(
-                                    "px-2 py-1 text-[11px] font-data font-bold border transition-colors",
+                                    "px-2 py-1 text-xs font-bold border transition-colors",
                                     status === 'skipped'
                                         ? "bg-pencil text-paper border-pencil"
                                         : "bg-card border-rule text-pencil hover:border-pencil"
@@ -392,7 +392,7 @@ const DayCardContent = ({
                             {status !== 'none' && (
                                 <button type="button"
                                     onClick={() => setWorkoutStatus(weekIndex, dayIndex, 'none')}
-                                    className="ml-auto text-[10px] font-data text-pencil hover:text-marker"
+                                    className="ml-auto text-xs text-pencil hover:text-marker"
                                 >
                                     Reset
                                 </button>

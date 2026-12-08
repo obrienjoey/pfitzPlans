@@ -62,6 +62,6 @@ describe('WeekCard', () => {
         expect(screen.getByText('✓ 10 logged')).toBeInTheDocument();
 
         rerender(<WeekCard week={week} weekIndex={0} actualVolume={0} />);
-        expect(screen.getByText('· 0 logged')).toBeInTheDocument();
+        expect(screen.getByText('0 logged')).toBeInTheDocument();
     });
 });

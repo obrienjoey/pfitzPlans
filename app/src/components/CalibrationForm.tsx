@@ -48,7 +48,7 @@ const RaceTimeInput = ({ id, value, onChange, compact }: {
                     invalid && 'border-marker',
                 )}
             />
-            <p id={hintId} className={clsx('text-[11px] mt-1', invalid ? 'text-marker font-semibold' : 'text-pencil')}>
+            <p id={hintId} className={clsx('text-xs mt-1', invalid ? 'text-marker font-semibold' : 'text-pencil')}>
                 {invalid
                     ? 'Use minutes:seconds (45:00) or hours:minutes:seconds (1:42:30)'
                     : 'Minutes:seconds, or hours:minutes:seconds'}
@@ -103,7 +103,7 @@ export const CalibrationForm = ({
     const fieldText = compact ? 'text-xs' : 'text-sm';
     const labelCls = 'block text-xs font-semibold text-ink mb-1.5';
     const controlCls = clsx(
-        'w-full bg-paper border border-rule hover:border-pencil/60 rounded-none px-3 py-2 font-data text-ink focus:ring-1 focus:ring-marker outline-none transition-colors',
+        'w-full bg-paper border border-rule hover:border-pencil/60 rounded-none px-3 py-2 text-ink focus:ring-1 focus:ring-marker outline-none transition-colors',
         fieldText,
     );
 
@@ -195,7 +195,7 @@ export const CalibrationForm = ({
                         placeholder={datePlaceholder ?? 'Select race date'}
                     />
                     {dateSuggestion && !(dateValue !== undefined ? dateValue : raceDate) && (
-                        <p className="text-[11px] text-pencil mt-1">
+                        <p className="text-xs text-pencil mt-1">
                             No date yet — Build uses{' '}
                             <button
                                 type="button"
@@ -219,7 +219,7 @@ export const CalibrationForm = ({
                             aria-label="Show distances in miles"
                             onClick={() => setUnits('mi')}
                             className={clsx(
-                                'flex-1 py-1.5 font-data text-xs transition-colors min-h-[36px]',
+                                'flex-1 py-1.5 text-xs font-semibold transition-colors min-h-[36px]',
                                 units === 'mi' ? 'bg-ink text-paper font-bold' : 'text-pencil hover:text-ink',
                             )}
                         >
@@ -231,7 +231,7 @@ export const CalibrationForm = ({
                             aria-label="Show distances in kilometres"
                             onClick={() => setUnits('km')}
                             className={clsx(
-                                'flex-1 py-1.5 font-data text-xs transition-colors min-h-[36px]',
+                                'flex-1 py-1.5 text-xs font-semibold transition-colors min-h-[36px]',
                                 units === 'km' ? 'bg-ink text-paper font-bold' : 'text-pencil hover:text-ink',
                             )}
                         >
