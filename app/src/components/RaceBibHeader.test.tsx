@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { RaceBibHeader } from './RaceBibHeader';
+import { usePlanStore } from '../store/usePlanStore';
 import type { RenderedPlan } from '../types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -38,6 +39,7 @@ const buildSchedule = (): RenderedPlan => {
 
 afterEach(() => {
     vi.useRealTimers();
+    usePlanStore.setState({ workoutLogs: {}, selectedPlanId: 'pfitz_18_55_4th' });
 });
 
 describe('RaceBibHeader', () => {
@@ -78,5 +80,27 @@ describe('RaceBibHeader', () => {
 
         expect(screen.getByText('No workout today')).toBeInTheDocument();
         expect(screen.getByText(/Starts Mon, Mar 2/)).toBeInTheDocument();
+    });
+
+    it('marks today done from the bib, wired to the shared workout log', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date(2026, 2, 4, 8, 0)); // Wed of week 1 → w0/d2
+        usePlanStore.setState({ selectedPlanId: 'test_plan', workoutLogs: {} });
+
+        render(
+            <RaceBibHeader
+                schedule={buildSchedule()}
+                planName="Test Plan"
+                planType="Marathon"
+                units="km"
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: /Mark today's workout/ }));
+        expect(usePlanStore.getState().workoutLogs['test_plan-w0-d2']).toBe('completed');
+        expect(screen.getByRole('button', { name: /Undo today/ })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: /Undo today/ }));
+        expect(usePlanStore.getState().workoutLogs['test_plan-w0-d2']).toBeUndefined();
     });
 });

@@ -21,9 +21,11 @@ describe('LandingHero (P0 fold-in)', () => {
         // Build is gated on a real entered result — no clicking through on a guess.
         expect(screen.getByRole('button', { name: /build my schedule/i })).toBeDisabled();
         expect(screen.getByText(/enter a recent finish time/i)).toBeInTheDocument();
-        // Single plan chooser: no plan <select> in the hero form.
+        // Single plan chooser: no plan <select> in the rail form; the catalogue
+        // shares the screen with the sticky decision rail (variant A fold-in).
         expect(screen.queryByLabelText(/^plan$/i)).not.toBeInTheDocument();
-        expect(screen.getByText(/Change plan below/)).toBeInTheDocument();
+        expect(screen.getByTestId('plan-card-pfitz_18_55_4th')).toBeInTheDocument();
+        expect(screen.getByText('Your plan')).toBeInTheDocument();
     });
 
     it('fills the pace band and builds with the suggested date once a result is typed', () => {

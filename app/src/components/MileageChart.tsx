@@ -122,7 +122,6 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
             ? 'first week'
             : `${delta > 0 ? '+' : ''}${delta} vs prev`;
         const flags = [
-            ...(isPeak ? ['peak'] : []),
             ...(isTaper ? ['taper'] : []),
             ...(isRaceWeek && index !== 0 ? ['race week'] : []),
         ];
@@ -141,9 +140,11 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
                     <span className="flex-1 min-w-0">
                         <span className="block h-3 bg-paper border border-rule overflow-hidden" aria-hidden="true">
                             <span className="flex h-full" style={{ width: `${Math.max(4, (data.volume / maxVolume) * 100)}%` }}>
-                                <span className="bg-pencil/30" style={{ width: `${data.volume ? (data.easy / data.volume) * 100 : 0}%` }} />
-                                <span className="bg-ink/80" style={{ width: `${data.volume ? (data.longRun / data.volume) * 100 : 0}%` }} />
-                                <span className="bg-marker" style={{ width: `${data.volume ? (data.quality / data.volume) * 100 : 0}%` }} />
+                                <span className="bg-pencil/30" style={{ width: `${data.volume ? (data.easy / data.volume) * 100 : 0}%`, borderRight: '1px solid rgb(var(--paper))' }} />
+                                <span className="bg-ink/80" style={{ width: `${data.volume ? (data.longRun / data.volume) * 100 : 0}%`, borderRight: '1px solid rgb(var(--paper))' }} />
+                                {/* Quality is hatched ink, not marker red (coach's-marginalia system):
+                                    red stays reserved for annotations like the peak scribble. */}
+                                <span style={{ width: `${data.volume ? (data.quality / data.volume) * 100 : 0}%`, background: 'repeating-linear-gradient(45deg, rgb(var(--ink)) 0 3px, transparent 3px 6px)' }} />
                             </span>
                         </span>
                         <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-pencil">
@@ -156,7 +157,7 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
                             <span>Long run <span className="font-data font-semibold tabular-nums text-ink">{Math.round(data.longRun)}</span></span>
                             <span className="border-l border-rule pl-2">Quality <span className="font-data font-semibold tabular-nums text-ink">{Math.round(data.quality)}</span></span>
                             {data.actual != null && data.actual > 0 && (
-                                <span className="border-l border-rule pl-2 font-bold text-marker" data-logged-marker={`W${data.weekNumber}`}>{data.actual} logged</span>
+                                <span className="border-l border-rule pl-2 font-bold text-ink" data-logged-marker={`W${data.weekNumber}`}>{data.actual} logged</span>
                             )}
                         </span>
                     </span>
@@ -164,8 +165,9 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
                         <span className="font-data font-bold text-base text-ink whitespace-nowrap">
                             {Math.round(data.volume)}<span className="text-[11px] text-pencil font-normal"> {units}</span>
                         </span>
-                        <span className={`block font-data text-[11px] leading-tight font-bold ${isPeak ? 'text-marker' : 'text-pencil'}`}>
+                        <span className="block font-data text-[11px] leading-tight font-bold text-pencil">
                             {deltaLabel}
+                            {isPeak && <span className="ml-1.5 italic font-bold text-marker">← peak!</span>}
                             {flags.length > 0 && (
                                 <span className="ml-1.5 border-l border-rule pl-1.5">{flags.join(', ')}</span>
                             )}
@@ -220,7 +222,7 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
                         <span>Long run</span>
                     </span>
                     <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-none bg-marker" aria-hidden="true" />
+                        <span className="w-2.5 h-2.5 rounded-none border border-rule" style={{ background: 'repeating-linear-gradient(45deg, rgb(var(--ink)) 0 2px, transparent 2px 4px)' }} aria-hidden="true" />
                         <span>Quality</span>
                     </span>
                 </div>

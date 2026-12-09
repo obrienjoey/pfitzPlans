@@ -19,6 +19,8 @@ export interface PaceChartProps {
     units: 'mi' | 'km';
     raceInput: RaceInputState | null;
     planType: string;
+    /** Start collapsed when the chart is reference material below the weeks. */
+    defaultOpen?: boolean;
 }
 
 /**
@@ -73,9 +75,10 @@ export const PaceChart = ({
     equivalents,
     units,
     raceInput,
-    planType
+    planType,
+    defaultOpen = true
 }: PaceChartProps) => {
-    const [isOpen, setIsOpen] = useState(true);
+    const [isOpen, setIsOpen] = useState(defaultOpen);
 
     const frrWarning = useMemo(() => {
         if (planType === 'Marathon' || !raceInput) return null;
@@ -203,10 +206,10 @@ export const PaceChart = ({
                                         key={label}
                                         className={clsx(
                                             "border p-3 flex flex-col gap-1 transition-colors",
-                                            isGoal ? "bg-marker/5 border-marker" : "bg-card border-rule"
+                                            isGoal ? "bg-ink/[0.04] border-ink" : "bg-card border-rule"
                                         )}
                                     >
-                                        <span className={clsx("text-[11px] font-bold", isGoal ? "text-marker" : "text-pencil")}>
+                                        <span className={clsx("text-[11px] font-bold", isGoal ? "text-ink" : "text-pencil")}>
                                             {label} {isGoal && "★"}
                                         </span>
                                         <span className="font-data font-bold text-lg text-ink">

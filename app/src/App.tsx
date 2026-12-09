@@ -4,7 +4,6 @@ import { format, parseISO, isValid } from 'date-fns';
 import { usePlanStore } from './store/usePlanStore';
 import { Header } from './components/Header';
 import { LandingHero } from './components/LandingHero';
-import { PlanSelector } from './components/PlanSelector';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { isValidRaceDistance, parseTimeString } from './lib/paceCalculator';
 import { MAX_RACE_YEAR, MIN_RACE_YEAR } from './lib/constants';
@@ -144,9 +143,6 @@ function App() {
     }, { replace: true });
   }, [manifestLoaded, selectedPlanId, raceDate, units, raceInput, setSearchParams]);
 
-  const setPlanId = usePlanStore((s) => s.setPlanId);
-
-
   return (
     <ErrorBoundary>
       <div className="min-h-screen text-ink font-sans selection:bg-marker selection:text-paper transition-colors duration-300">
@@ -154,19 +150,8 @@ function App() {
 
         <main className="container mx-auto px-4 py-8 max-w-5xl w-full min-w-0 overflow-x-clip">
           {!raceDate ? (
-            <div className="w-full max-w-4xl mx-auto mt-6 sm:mt-10 min-w-0">
+            <div className="w-full max-w-6xl mx-auto mt-6 sm:mt-10 min-w-0">
               <LandingHero />
-
-              <div id="plan-schedules" className="border-t-2 border-ink pt-4 mt-10 mb-6 scroll-mt-24">
-                <h2 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
-                  Choose your schedule
-                </h2>
-                <p className="text-pencil text-sm mt-1 max-w-[68ch]">
-                  Grouped by race distance. Higher mileage means faster — pick what your base supports.
-                </p>
-              </div>
-
-              <PlanSelector selectedId={selectedPlanId} onSelect={setPlanId} />
             </div>
           ) : (
             <Suspense fallback={<PlanViewerFallback />}>

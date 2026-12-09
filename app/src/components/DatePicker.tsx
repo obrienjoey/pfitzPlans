@@ -255,8 +255,8 @@ export const DatePicker = ({ value, onChange, className, size = 'sm', placeholde
                                     className={clsx(
                                         "h-9 w-full text-sm rounded-none flex items-center justify-center transition-colors font-data",
                                         !isCurrentMonth && "text-pencil/40",
-                                        isCurrentMonth && !isSelected && "text-ink hover:bg-paper hover:text-marker",
-                                        isSelected && "bg-marker text-paper font-bold",
+                                        isCurrentMonth && !isSelected && "text-ink hover:bg-paper hover:text-ink",
+                                        isSelected && "bg-ink text-paper font-bold",
                                         isToday && !isSelected && "ring-1 ring-marker/50 text-marker"
                                     )}
                                 >
