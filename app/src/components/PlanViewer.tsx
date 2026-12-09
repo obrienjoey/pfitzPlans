@@ -350,6 +350,7 @@ export const PlanViewer = () => {
                     planType={plan?.type || planInfo?.type || 'Marathon'}
                     units={units}
                     peakVolume={peakVolume}
+                    paces={paces}
                 >
                     <div className="flex flex-wrap items-center gap-x-1">
                         {confirmingReset ? (
@@ -378,19 +379,10 @@ export const PlanViewer = () => {
                     </div>
                 </RaceBibHeader>
 
-                <PaceChart
-                    paces={paces || undefined}
-                    equivalents={equivalents || undefined}
-                    units={units}
-                    raceInput={raceInput}
-                    planType={plan?.type || 'Marathon'}
-                />
-
-                <MileageChart weeks={validSchedule.weeks} units={units} actualVolumes={actualVolumes} />
-
                 {/* Current week open, the rest collapsed to one-line summaries.
-                    Pace/volume reference sits above the weeks (variant C) so
-                    the schedule itself stays one scroll of ruled sheets. */}
+                    The weeks now follow the bib immediately (variant A fold-in):
+                    today and this week are the content; pace/volume reference
+                    sits below them, collapsed to a pace strip in the bib. */}
                 <div className="space-y-3">
                     {validSchedule.weeks.map((week, idx) =>
                         effectiveOpenWeeks.has(idx) ? (
@@ -415,6 +407,20 @@ export const PlanViewer = () => {
                         ),
                     )}
                 </div>
+
+                {/* Reference material below the weeks: volume progression,
+                    then the full pace ladder (collapsed — the bib carries a
+                    compact pace strip for the common glance). */}
+                <MileageChart weeks={validSchedule.weeks} units={units} actualVolumes={actualVolumes} />
+
+                <PaceChart
+                    paces={paces || undefined}
+                    equivalents={equivalents || undefined}
+                    units={units}
+                    raceInput={raceInput}
+                    planType={plan?.type || 'Marathon'}
+                    defaultOpen={false}
+                />
             </div>
 
             <DragOverlay>
@@ -442,7 +448,7 @@ export const PlanViewer = () => {
             {currentWeekIndex !== -1 && !currentWeekVisible && (
                 <button
                     onClick={jumpToToday}
-                    className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-data font-bold text-xs sm:text-sm rounded-none shadow-lg transition-colors print:hidden"
+                    className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 bg-ink hover:bg-ink/90 active:bg-ink/80 text-paper font-data font-bold text-xs sm:text-sm rounded-none shadow-lg transition-colors print:hidden"
                     aria-label="Jump to current week"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4" aria-hidden="true">

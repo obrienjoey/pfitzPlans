@@ -47,13 +47,14 @@ export const WeekCard = ({
         <section
             id={`week-card-${weekIndex}`}
             className="scroll-mt-24 bg-card border border-rule print:break-inside-avoid"
-            style={isCurrentWeek ? { boxShadow: '0 0 0 1.5px rgb(var(--marker))' } : undefined}
+            style={isCurrentWeek ? { boxShadow: '0 0 0 1.5px rgb(var(--ink))' } : undefined}
         >
             {/* Sheet header — week numeral first (what week this is), volume chip
-                as a tilted docket stamp on the right (how big it is). */}
+                as a tilted docket stamp on the right (how big it is). Current-week
+                emphasis is ink; red is reserved for the coach's pen (today, peak). */}
             <div
                 className="flex items-center gap-3 sm:gap-4 px-3 sm:px-5 py-2.5 border-b border-rule"
-                style={isCurrentWeek ? { background: 'rgb(var(--marker) / 0.06)' } : undefined}
+                style={isCurrentWeek ? { background: 'rgb(var(--ink) / 0.04)' } : undefined}
             >
                 <div className="font-display font-bold text-ink text-3xl sm:text-4xl leading-none w-14 sm:w-16 flex-none">
                     {String(week.weekNumber).padStart(2, '0')}
@@ -61,7 +62,7 @@ export const WeekCard = ({
                 <div className="flex-1 min-w-0">
                     <div className="font-data text-xs text-pencil">
                         {format(week.weekStart, 'MMM d')} – {format(week.weekEnd, 'MMM d')}
-                        {isCurrentWeek && <span className="ml-2 border-l border-marker/50 pl-2 font-sans text-marker font-bold">This week</span>}
+                        {isCurrentWeek && <span className="ml-2 border-l border-ink/40 pl-2 font-sans text-ink font-bold">This week</span>}
                     </div>
                     <div className="text-xs text-pencil">
                         {label}
@@ -77,9 +78,7 @@ export const WeekCard = ({
                 )}
                 {displayTotal.average > 0 && (
                     <span
-                        className={`flex-none -rotate-2 border px-2 py-1 font-data font-bold text-xs tabular-nums whitespace-nowrap ${
-                            displayTotal.min !== displayTotal.max ? 'border-marker text-marker' : 'border-ink text-ink'
-                        }`}
+                        className="flex-none -rotate-2 border border-ink px-2 py-1 font-data font-bold text-xs tabular-nums whitespace-nowrap text-ink"
                         aria-label={`Weekly volume ${displayTotal.formatted} ${units}`}
                     >
                         {displayTotal.formatted} {units}

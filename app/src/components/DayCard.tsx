@@ -175,7 +175,7 @@ const DayCardContent = ({
                         {displayTitle}
                     </span>
                     {isRaceDayCard && (
-                        <span className="text-marker text-[11px] font-bold flex-none">Race</span>
+                        <span className="text-ink text-[11px] font-bold flex-none underline decoration-double underline-offset-2">Race</span>
                     )}
                 </span>
                 {workout.description && (
@@ -205,15 +205,15 @@ const DayCardContent = ({
             className={clsx(
                 "group border-b border-rule last:border-b-0 select-none transition-all duration-150 relative",
                 isRest && "text-pencil",
-                isRaceDayCard && "bg-marker/5",
+                isRaceDayCard && "bg-ink/[0.04]",
                 status === 'skipped' && "opacity-45 hover:opacity-60",
                 isActive && "opacity-25 bg-[repeating-linear-gradient(45deg,transparent,transparent_8px,rgba(0,0,0,0.06)_8px,rgba(0,0,0,0.06)_16px)] border border-rule",
-                isOver && !isActive && "bg-ink/5 border-l-4 border-l-marker shadow-inner"
+                isOver && !isActive && "bg-ink/5 border-l-4 border-l-ink shadow-inner"
             )}
         >
             {/* Magnetic top beam indicator on drop target */}
             {isOver && !isActive && (
-                <div className="absolute top-0 inset-x-0 h-1 bg-marker animate-pulse z-10" />
+                <div className="absolute top-0 inset-x-0 h-1 bg-ink animate-pulse z-10" />
             )}
 
             {/* Floating swap target badge */}
@@ -256,7 +256,7 @@ const DayCardContent = ({
                     <span data-testid="workout-distance" className={clsx(
                         "font-data text-sm font-bold whitespace-nowrap w-auto sm:w-[76px] text-right",
                         isRest ? "text-pencil font-normal" : "text-ink",
-                        isRaceDayCard && "text-marker"
+                        isRaceDayCard && "underline decoration-double underline-offset-2"
                     )}>
                         {workout.distance ? formatDistance(workout.distance, units) : '—'}
                     </span>
@@ -277,7 +277,7 @@ const DayCardContent = ({
                                         "w-5 h-5 rounded-full flex items-center justify-center transition-all duration-200",
                                         status === 'completed' && "bg-ink text-paper font-extrabold",
                                         status === 'skipped' && "border border-pencil/60 text-pencil font-extrabold",
-                                        status === 'modified' && "bg-marker text-paper font-extrabold",
+                                        status === 'modified' && "bg-pencil text-paper font-extrabold",
                                         status === 'none' && "border border-rule group-hover/status:border-pencil/60"
                                     )}
                                 >
@@ -295,10 +295,10 @@ const DayCardContent = ({
                                     className="absolute right-0 top-8 z-30 w-32 bg-card border border-rule shadow-2xl p-1 flex flex-col gap-0.5 animate-in"
                                 >
                                     <button type="button" role="menuitem" onClick={(e) => selectStatus('completed', e)} className="px-2.5 py-2 min-h-[44px] text-xs font-bold text-ink hover:bg-ink/5 text-left">✓ Completed</button>
-                                    <button type="button" role="menuitem" onClick={(e) => selectStatus('modified', e)} className="px-2.5 py-2 min-h-[44px] text-xs font-bold text-marker hover:bg-marker/10 text-left">✎ Modified</button>
+                                    <button type="button" role="menuitem" onClick={(e) => selectStatus('modified', e)} className="px-2.5 py-2 min-h-[44px] text-xs font-bold text-ink hover:bg-ink/5 text-left">✎ Modified</button>
                                     <button type="button" role="menuitem" onClick={(e) => selectStatus('skipped', e)} className="px-2.5 py-2 min-h-[44px] text-xs font-bold text-pencil hover:bg-ink/5 text-left">✗ Skipped</button>
                                     {status !== 'none' && (
-                                        <button type="button" role="menuitem" onClick={(e) => selectStatus('none', e)} className="px-2.5 py-2 min-h-[44px] text-xs font-bold text-marker border-t border-rule mt-0.5 text-left">↺ Clear</button>
+                                        <button type="button" role="menuitem" onClick={(e) => selectStatus('none', e)} className="px-2.5 py-2 min-h-[44px] text-xs font-bold text-ink border-t border-rule mt-0.5 text-left">↺ Clear</button>
                                     )}
                                 </div>
                             )}
@@ -311,7 +311,7 @@ const DayCardContent = ({
                         type="button"
                         {...attributes}
                         {...listeners}
-                        className="flex-none w-9 h-9 -my-1 rounded flex items-center justify-center text-pencil cursor-grab active:cursor-grabbing hover:text-ink active:scale-125 active:bg-marker/10 active:text-marker transition-all touch-none"
+                        className="flex-none w-9 h-9 -my-1 rounded flex items-center justify-center text-pencil cursor-grab active:cursor-grabbing hover:text-ink active:scale-125 active:bg-ink/10 active:text-ink transition-all touch-none"
                         title="Drag to reschedule"
                         aria-label={`Drag to reschedule ${displayTitle}. Press Space to pick up, arrow keys to move, Space to drop.`}
                     >
@@ -373,8 +373,8 @@ const DayCardContent = ({
                                 className={clsx(
                                     "px-2 py-1 text-xs font-bold border transition-colors",
                                     status === 'modified'
-                                        ? "bg-marker text-paper border-marker"
-                                        : "bg-card border-rule text-marker hover:border-marker/50"
+                                        ? "bg-pencil text-paper border-pencil"
+                                        : "bg-card border-rule text-ink hover:border-pencil"
                                 )}
                             >
                                 ✎ Modified
@@ -393,7 +393,7 @@ const DayCardContent = ({
                             {status !== 'none' && (
                                 <button type="button"
                                     onClick={() => setWorkoutStatus(weekIndex, dayIndex, 'none')}
-                                    className="ml-auto text-xs text-pencil hover:text-marker"
+                                    className="ml-auto text-xs text-pencil hover:text-ink"
                                 >
                                     Reset
                                 </button>

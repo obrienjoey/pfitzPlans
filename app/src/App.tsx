@@ -4,7 +4,6 @@ import { format, parseISO, isValid } from 'date-fns';
 import { usePlanStore } from './store/usePlanStore';
 import { Header } from './components/Header';
 import { LandingHero } from './components/LandingHero';
-import { PlanSelector } from './components/PlanSelector';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { isValidRaceDistance, parseTimeString } from './lib/paceCalculator';
 import { MAX_RACE_YEAR, MIN_RACE_YEAR } from './lib/constants';
@@ -19,12 +18,6 @@ const APP_KEYS = ['plan', 'date', 'dist', 'time', 'units'];
 const PlanViewer = lazy(() =>
   import('./components/PlanViewer').then((m) => ({ default: m.PlanViewer }))
 );
-
-// THROWAWAY UI prototypes (dev-only, branch prototype/three-quick-wins):
-// ?proto=landing|today|red&variant=A|B|C — see src/prototypes/PROTOTYPE.md.
-const Prototypes = import.meta.env.DEV
-  ? lazy(() => import('./prototypes/Prototypes').then((m) => ({ default: m.Prototypes })))
-  : null;
 
 const PlanViewerFallback = () => (
   <div className="flex items-center justify-center py-20" role="status" aria-label="Loading training plan">
@@ -150,30 +143,6 @@ function App() {
     }, { replace: true });
   }, [manifestLoaded, selectedPlanId, raceDate, units, raceInput, setSearchParams]);
 
-  const setPlanId = usePlanStore((s) => s.setPlanId);
-
-  // Dev-only prototype branch (see Prototypes lazy above). Checked after all
-  // hooks so hook order is stable whether or not the param is present.
-  const protoParam = searchParams.get('proto');
-  const isPrototype = Prototypes != null && (protoParam === 'landing' || protoParam === 'today' || protoParam === 'red');
-  const variantParam = searchParams.get('variant');
-  const protoVariant = variantParam === 'B' || variantParam === 'C' ? variantParam : 'A';
-
-  if (isPrototype && Prototypes) {
-    return (
-      <ErrorBoundary>
-        <div className="min-h-screen text-ink font-sans selection:bg-marker selection:text-paper transition-colors duration-300">
-          <Header />
-          <main className="container mx-auto px-4 py-8 max-w-5xl w-full min-w-0 overflow-x-clip">
-            <Suspense fallback={<PlanViewerFallback />}>
-              <Prototypes proto={protoParam as 'landing' | 'today' | 'red'} variant={protoVariant} />
-            </Suspense>
-          </main>
-        </div>
-      </ErrorBoundary>
-    );
-  }
-
   return (
     <ErrorBoundary>
       <div className="min-h-screen text-ink font-sans selection:bg-marker selection:text-paper transition-colors duration-300">
@@ -181,19 +150,8 @@ function App() {
 
         <main className="container mx-auto px-4 py-8 max-w-5xl w-full min-w-0 overflow-x-clip">
           {!raceDate ? (
-            <div className="w-full max-w-4xl mx-auto mt-6 sm:mt-10 min-w-0">
+            <div className="w-full max-w-6xl mx-auto mt-6 sm:mt-10 min-w-0">
               <LandingHero />
-
-              <div id="plan-schedules" className="border-t-2 border-ink pt-4 mt-10 mb-6 scroll-mt-24">
-                <h2 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
-                  Choose your schedule
-                </h2>
-                <p className="text-pencil text-sm mt-1 max-w-[68ch]">
-                  Grouped by race distance. Higher mileage means faster — pick what your base supports.
-                </p>
-              </div>
-
-              <PlanSelector selectedId={selectedPlanId} onSelect={setPlanId} />
             </div>
           ) : (
             <Suspense fallback={<PlanViewerFallback />}>

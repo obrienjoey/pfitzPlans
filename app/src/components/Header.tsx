@@ -169,7 +169,7 @@ export const Header = () => {
                 <div className="flex-none px-4 py-4 border-t border-rule bg-card">
                     <button
                         onClick={() => { setIsOpen(false); setDragOffset(0); }}
-                        className="w-full py-3 bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-bold text-sm transition-colors"
+                        className="w-full py-3 bg-ink hover:bg-ink/90 active:bg-ink/80 text-paper font-bold text-sm transition-colors"
                     >
                         Done
                     </button>
@@ -213,15 +213,15 @@ export const Header = () => {
                             title={planInfo ? planInfo.name : 'Select plan'}
                             className={`group relative flex items-center gap-2 sm:gap-3 px-3 py-2 sm:px-3.5 border transition-all duration-200 text-left bg-card min-w-0 max-w-[calc(100vw-8rem)] sm:max-w-full overflow-hidden ${
                                 isOpen
-                                    ? 'border-marker ring-2 ring-marker/30 shadow-md'
+                                    ? 'border-ink ring-2 ring-ink/20 shadow-md'
                                     : 'border-rule hover:border-pencil/80 hover:bg-ink/[0.02]'
                             }`}
                         >
-                            <div className="w-2 h-2 rounded-full bg-marker shrink-0" aria-hidden="true" />
+                            <div className="w-2 h-2 rounded-full bg-ink shrink-0" aria-hidden="true" />
                             {/* Race date + countdown lead (the glanceable runner fact);
                                 plan/result are secondary and yield on small screens. */}
                             <div className="flex flex-row items-center gap-2 min-w-0 overflow-hidden">
-                                <span className={`font-data font-bold text-xs whitespace-nowrap ${raceDate ? 'text-marker' : 'text-ink'}`}>
+                                <span className="font-data font-bold text-xs whitespace-nowrap text-ink">
                                     {formattedRaceDate}
                                 </span>
                                 {countdownLabel && (
@@ -240,7 +240,7 @@ export const Header = () => {
                                     )}
                                 </span>
                             </div>
-                            <span className={`text-xs text-pencil transition-transform duration-200 ml-1 shrink-0 ${isOpen ? 'rotate-180 text-marker' : 'group-hover:text-ink'}`} aria-hidden="true">
+                            <span className={`text-xs text-pencil transition-transform duration-200 ml-1 shrink-0 ${isOpen ? 'rotate-180 text-ink' : 'group-hover:text-ink'}`} aria-hidden="true">
                                 ▾
                             </span>
                         </button>
@@ -283,7 +283,7 @@ export const Header = () => {
                                 <div className="mt-5 pt-3 border-t border-rule flex justify-end">
                                     <button
                                         onClick={() => setIsOpen(false)}
-                                        className="px-4 py-3 bg-marker hover:bg-marker/90 text-paper font-bold text-sm transition-colors min-h-[44px]"
+                                        className="px-4 py-3 bg-ink hover:bg-ink/90 text-paper font-bold text-sm transition-colors min-h-[44px]"
                                     >
                                         Done
                                     </button>
