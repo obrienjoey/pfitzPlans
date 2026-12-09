@@ -20,6 +20,12 @@ const PlanViewer = lazy(() =>
   import('./components/PlanViewer').then((m) => ({ default: m.PlanViewer }))
 );
 
+// THROWAWAY UI prototypes (dev-only, branch prototype/three-quick-wins):
+// ?proto=landing|today|red&variant=A|B|C — see src/prototypes/PROTOTYPE.md.
+const Prototypes = import.meta.env.DEV
+  ? lazy(() => import('./prototypes/Prototypes').then((m) => ({ default: m.Prototypes })))
+  : null;
+
 const PlanViewerFallback = () => (
   <div className="flex items-center justify-center py-20" role="status" aria-label="Loading training plan">
     <div className="w-8 h-8 border-4 border-pencil/30 border-t-marker rounded-full animate-spin"></div>
@@ -146,6 +152,27 @@ function App() {
 
   const setPlanId = usePlanStore((s) => s.setPlanId);
 
+  // Dev-only prototype branch (see Prototypes lazy above). Checked after all
+  // hooks so hook order is stable whether or not the param is present.
+  const protoParam = searchParams.get('proto');
+  const isPrototype = Prototypes != null && (protoParam === 'landing' || protoParam === 'today' || protoParam === 'red');
+  const variantParam = searchParams.get('variant');
+  const protoVariant = variantParam === 'B' || variantParam === 'C' ? variantParam : 'A';
+
+  if (isPrototype && Prototypes) {
+    return (
+      <ErrorBoundary>
+        <div className="min-h-screen text-ink font-sans selection:bg-marker selection:text-paper transition-colors duration-300">
+          <Header />
+          <main className="container mx-auto px-4 py-8 max-w-5xl w-full min-w-0 overflow-x-clip">
+            <Suspense fallback={<PlanViewerFallback />}>
+              <Prototypes proto={protoParam as 'landing' | 'today' | 'red'} variant={protoVariant} />
+            </Suspense>
+          </main>
+        </div>
+      </ErrorBoundary>
+    );
+  }
 
   return (
     <ErrorBoundary>
