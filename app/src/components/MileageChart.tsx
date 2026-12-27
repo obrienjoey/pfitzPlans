@@ -161,15 +161,15 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
                             )}
                         </span>
                     </span>
-                    <span className="flex-none text-right w-[104px]">
+                    <span className="flex-none text-right w-[124px]">
                         <span className="font-data font-bold text-base text-ink whitespace-nowrap">
-                            {Math.round(data.volume)}<span className="text-[11px] text-pencil font-normal"> {units}</span>
+                            {Math.round(data.volume)}<span className="text-xs text-pencil font-normal"> {units}</span>
                         </span>
-                        <span className="block font-data text-[11px] leading-tight font-bold text-pencil">
-                            {deltaLabel}
-                            {isPeak && <span className="ml-1.5 italic font-bold text-marker">← peak!</span>}
+                        <span className="block font-data text-xs leading-tight font-bold text-pencil">
+                            <span className="whitespace-nowrap">{deltaLabel}</span>
+                            {isPeak && <span className="ml-1.5 italic font-bold text-marker whitespace-nowrap">← peak!</span>}
                             {flags.length > 0 && (
-                                <span className="ml-1.5 border-l border-rule pl-1.5">{flags.join(', ')}</span>
+                                <span className="ml-1.5 border-l border-rule pl-1.5 whitespace-nowrap">{flags.join(', ')}</span>
                             )}
                         </span>
                     </span>

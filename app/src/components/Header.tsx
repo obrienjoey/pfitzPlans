@@ -4,6 +4,7 @@ import { format, differenceInCalendarDays } from 'date-fns';
 import { usePlanStore } from '../store/usePlanStore';
 import { CalibrationForm } from './CalibrationForm';
 import { ThemeToggle } from './ThemeToggle';
+import { formatPlanShortName } from '../lib/planCatalog';
 import type { PlanInfo } from '../types';
 
 /**
@@ -15,9 +16,9 @@ import type { PlanInfo } from '../types';
 /** Compact runner shorthand so the chip never truncates mid-word. The
  *  short label is authored once in the plan YAML (`shortName:`) and carried
  *  through the generated catalog — no regex-parsing of book titles. */
-const shortPlanChip = (plan?: PlanInfo): string => {
+const shortPlanChip = (plan: PlanInfo | undefined, units: 'mi' | 'km'): string => {
     if (!plan) return 'Select Plan';
-    if (plan.shortName) return plan.shortName;
+    if (plan.shortName) return formatPlanShortName(plan, units);
     return plan.weeks ? `${plan.type} ${plan.weeks}wk` : plan.name;
 };
 
@@ -194,9 +195,9 @@ export const Header = () => {
                             <text x="16" y="21.5" textAnchor="middle" fontSize="17" fontWeight="700" fontFamily="'Barlow Condensed', sans-serif" className="text-ink" fill="currentColor">R</text>
                         </svg>
                         <div>
-                            <h1 className="font-display font-bold uppercase text-xl sm:text-2xl tracking-wide text-ink leading-none">
+                            <span className="block font-display font-bold uppercase text-xl sm:text-2xl tracking-wide text-ink leading-none">
                                 RacePlans
-                            </h1>
+                            </span>
                             <p className="text-xs text-pencil hidden sm:block">
                                 Interactive training log
                             </p>
@@ -211,7 +212,7 @@ export const Header = () => {
                             aria-expanded={isOpen}
                             aria-label={`Open plan settings. Race: ${formattedRaceDate}${countdownLabel ? `, ${countdownLabel}` : ''}. Plan: ${planInfo ? planInfo.name : 'none selected'}. ${raceInput ? `Recent result ${raceInput.distance} ${raceInput.time}` : 'No recent result entered'}`}
                             title={planInfo ? planInfo.name : 'Select plan'}
-                            className={`group relative flex items-center gap-2 sm:gap-3 px-3 py-2 sm:px-3.5 border transition-all duration-200 text-left bg-card min-w-0 max-w-[calc(100vw-8rem)] sm:max-w-full overflow-hidden ${
+                            className={`group relative flex items-center gap-2 sm:gap-3 px-3 py-2 sm:px-3.5 border transition-[border-color,background-color,box-shadow] duration-200 text-left bg-card min-w-0 max-w-[calc(100vw-8rem)] sm:max-w-full overflow-hidden ${
                                 isOpen
                                     ? 'border-ink ring-2 ring-ink/20 shadow-md'
                                     : 'border-rule hover:border-pencil/80 hover:bg-ink/[0.02]'
@@ -231,7 +232,7 @@ export const Header = () => {
                                 )}
                                 <span className="hidden md:inline-flex items-center gap-2 border-l border-rule pl-2.5 min-w-0">
                                     <span className="font-data text-xs text-pencil whitespace-nowrap truncate">
-                                        {shortPlanChip(planInfo)}
+                                        {shortPlanChip(planInfo, units)}
                                     </span>
                                     {raceInput && (
                                         <span className="font-data text-xs text-pencil whitespace-nowrap">

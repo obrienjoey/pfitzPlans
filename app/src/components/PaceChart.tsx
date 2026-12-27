@@ -43,6 +43,13 @@ export const ZONE_LADDER_ORDER = [
     'Recovery',
 ] as const;
 
+const zonePurpose = (zone: string, units: 'mi' | 'km'): string => {
+    if (zone === 'Lactate Threshold') {
+        const range = units === 'km' ? '6–11 km' : '4–7 mi';
+        return `15K–Half Marathon pace tempo (${range}). Shifts lactate threshold to sustain faster paces longer.`;
+    }
+    return ZONE_DETAILS[zone]?.purpose ?? '';
+};
 const ZONE_DETAILS: Record<string, { hr: string; purpose: string }> = {
     'VO2 Max': {
         hr: '93–95% HRmax',
@@ -209,13 +216,13 @@ export const PaceChart = ({
                                             isGoal ? "bg-ink/[0.04] border-ink" : "bg-card border-rule"
                                         )}
                                     >
-                                        <span className={clsx("text-[11px] font-bold", isGoal ? "text-ink" : "text-pencil")}>
+                                        <span className={clsx("text-xs font-bold", isGoal ? "text-ink" : "text-pencil")}>
                                             {label} {isGoal && "★"}
                                         </span>
                                         <span className="font-data font-bold text-lg text-ink">
                                             {formatRacePace(paceKm)}
                                         </span>
-                                        <span className="text-[11px] text-pencil font-data">
+                                        <span className="text-xs text-pencil font-data">
                                             {formatTimeHMS(time)}
                                         </span>
                                     </div>
@@ -234,6 +241,7 @@ export const PaceChart = ({
                                 const range = paces[zone];
                                 if (!range) return null;
                                 const meta = ZONE_DETAILS[zone];
+                                const purpose = zonePurpose(zone, units);
 
                                 return (
                                     <div key={zone} className="p-3 sm:px-4 sm:grid sm:grid-cols-[200px_1fr_170px] sm:items-center sm:gap-4">
@@ -247,13 +255,13 @@ export const PaceChart = ({
                                                 <span className="font-bold text-sm text-ink whitespace-nowrap">{zone}</span>
                                             </div>
                                             {meta?.hr && <span className="block text-xs text-pencil mt-0.5 ml-4">{meta.hr}</span>}
-                                            {meta?.purpose && <p className="text-xs text-pencil mt-0.5 sm:hidden">{meta.purpose}</p>}
+                                            {purpose && <p className="text-xs text-pencil mt-0.5 sm:hidden">{purpose}</p>}
                                         </div>
                                         <div className="mt-2 sm:mt-0">
                                             <div className="h-4 bg-paper border border-rule" aria-hidden="true">
                                                 <div className="h-full bg-ink" style={{ width: ladderWidth(zone) }} />
                                             </div>
-                                            {meta?.purpose && <p className="hidden sm:block text-xs text-pencil mt-1 max-w-[68ch]">{meta.purpose}</p>}
+                                            {purpose && <p className="hidden sm:block text-xs text-pencil mt-1 max-w-[68ch]">{purpose}</p>}
                                         </div>
                                         <div className="font-data font-bold text-base text-ink whitespace-nowrap shrink-0 sm:text-right mt-1.5 sm:mt-0">
                                             {zone === 'Recovery' ? `> ${formatRange({ min: range.min, max: range.min })}` : formatRange(range)}

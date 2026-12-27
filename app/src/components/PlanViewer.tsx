@@ -198,6 +198,15 @@ export const PlanViewer = () => {
     }, [scheduleKey]);
 
     const effectiveOpenWeeks = openWeeks ?? new Set([currentWeekIndex >= 0 ? currentWeekIndex : 0]);
+    const allWeeksOpen = validSchedule != null && validSchedule.weeks.length > 0 && effectiveOpenWeeks.size >= validSchedule.weeks.length;
+    const toggleAllWeeks = () => {
+        if (!validSchedule) return;
+        if (allWeeksOpen) {
+            setOpenWeeks(new Set([currentWeekIndex >= 0 ? currentWeekIndex : 0]));
+        } else {
+            setOpenWeeks(new Set(validSchedule.weeks.map((_, i) => i)));
+        }
+    };
     const toggleWeek = (idx: number) => {
         setOpenWeeks((prev) => {
             const next = new Set(prev ?? effectiveOpenWeeks);
@@ -383,6 +392,20 @@ export const PlanViewer = () => {
                     The weeks now follow the bib immediately (variant A fold-in):
                     today and this week are the content; pace/volume reference
                     sits below them, collapsed to a pace strip in the bib. */}
+                {validSchedule.weeks.length > 1 && (
+                    <div className="flex items-center justify-between gap-2 print:hidden">
+                        <h2 className="font-display font-semibold text-xl text-ink">
+                            Training schedule
+                        </h2>
+                        <button
+                            type="button"
+                            onClick={toggleAllWeeks}
+                            className="text-xs font-semibold text-pencil hover:text-ink underline underline-offset-4 min-h-[36px] px-1 transition-colors"
+                        >
+                            {allWeeksOpen ? 'Collapse other weeks' : 'Expand all weeks'}
+                        </button>
+                    </div>
+                )}
                 <div className="space-y-3">
                     {validSchedule.weeks.map((week, idx) =>
                         effectiveOpenWeeks.has(idx) ? (
@@ -430,7 +453,7 @@ export const PlanViewer = () => {
                         style={{ width: 'min(90vw, 56rem)' }}
                     >
                         <div className="relative">
-                            <span className="absolute -top-3 left-4 z-20 px-2.5 py-0.5 bg-ink text-paper text-[11px] font-bold shadow" aria-hidden="true">
+                            <span className="absolute -top-3 left-4 z-20 px-2.5 py-0.5 bg-ink text-paper text-xs font-bold shadow" aria-hidden="true">
                                 Reordering
                             </span>
                             <DayCard

@@ -48,14 +48,21 @@ describe('planFitsBase', () => {
 
 describe('PlanSelector', () => {
     beforeEach(() => {
-        usePlanStore.setState({ availablePlans: [sched1, sched3] });
+        usePlanStore.setState({ availablePlans: [sched1, sched3], units: 'mi' });
     });
 
-    it('renders the authored shortName and structured mileage metadata', () => {
+    it('renders the authored shortName and structured mileage metadata in miles', () => {
         render(<PlanSelector selectedId="frr_5k_01" onSelect={vi.fn()} />);
         expect(screen.getByText('Schedule 1')).toBeInTheDocument();
         expect(screen.getByText('13 weeks · starts 30 mi/wk · peaks 40 mi/wk')).toBeInTheDocument();
         expect(screen.getByText('13 weeks · starts 60 mi/wk · peaks 70 mi/wk')).toBeInTheDocument();
+    });
+
+    it('converts structured mileage metadata and base options to km when km is selected', () => {
+        usePlanStore.setState({ units: 'km' });
+        render(<PlanSelector selectedId="frr_5k_01" onSelect={vi.fn()} />);
+        expect(screen.getByText('13 weeks · starts 48 km/wk · peaks 64 km/wk')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '50–65 km/wk' })).toBeInTheDocument();
     });
 
     it('marks fitting plans once a current-mileage range is picked, and clears on re-click', () => {

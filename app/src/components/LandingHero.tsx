@@ -3,7 +3,7 @@ import { format, addWeeks, addDays, startOfDay } from 'date-fns';
 import clsx from 'clsx';
 import { usePlanStore } from '../store/usePlanStore';
 import { calculateTrainingPaces, formatTime, formatTimeHMS, parseTimeString } from '../lib/paceCalculator';
-import { structuredMeta } from '../lib/planCatalog';
+import { structuredMeta, formatPlanShortName, formatWeeklyVolume } from '../lib/planCatalog';
 import { KM_PER_MILE } from '../lib/constants';
 import { CalibrationForm } from './CalibrationForm';
 import { PlanSelector } from './PlanSelector';
@@ -86,23 +86,18 @@ export const LandingHero = () => {
 
     return (
         <div className="w-full max-w-6xl mx-auto min-w-0">
-            <p className="text-sm text-pencil">
-                Plans from <em>Advanced Marathoning</em> and <em>Faster Road Racing</em>, by Pfitzinger, Douglas and Latter.
-            </p>
-
-            <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:gap-10 items-start mt-4 min-w-0">
+            <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:gap-10 items-start min-w-0">
                 {/* Thesis — full width on desktop, first on mobile */}
                 <div className="min-w-0 lg:col-span-2">
-                    <h2
+                    <h1
                         data-testid="landing-thesis"
                         className="font-display font-bold text-[2.6rem] min-[400px]:text-5xl sm:text-6xl leading-[0.95] text-ink text-balance"
                     >
                         Train from what you&rsquo;ve run.
-                    </h2>
+                    </h1>
                     <p className="text-pencil text-sm sm:text-[15px] leading-relaxed mt-3 max-w-[52ch]">
                         Pick a Pfitzinger schedule, enter a recent result, and get every
-                        workout with pace targets dated to your race day. Your Build panel
-                        stays beside the catalogue — nothing to scroll back for.
+                        workout with pace targets dated to your race day.
                     </p>
                 </div>
 
@@ -114,15 +109,15 @@ export const LandingHero = () => {
                         <div className="px-4 sm:px-5 pt-3 pb-4 min-w-0">
                             <div className="flex items-baseline justify-between gap-3 min-w-0">
                                 <p className="text-xs font-semibold text-pencil truncate">Your plan</p>
-                                <span className="font-data text-[11px] font-bold whitespace-nowrap shrink-0">
+                                <span className="font-data text-xs font-bold whitespace-nowrap shrink-0">
                                     {planInfo ? `${planInfo.type}, ${planInfo.weeks} wk` : 'Select a plan'}
                                 </span>
                             </div>
                             <p className="font-display font-bold text-2xl leading-tight mt-1 text-ink">
-                                {planInfo?.shortName ?? planInfo?.name ?? 'none selected'}
+                                {planInfo ? formatPlanShortName(planInfo, units) : 'none selected'}
                             </p>
                             {planInfo && (
-                                <p className="font-data text-xs text-pencil mt-1">{structuredMeta(planInfo)}</p>
+                                <p className="font-data text-xs text-pencil mt-1">{structuredMeta(planInfo, units)}</p>
                             )}
 
                             <div className="mt-4">
@@ -132,6 +127,7 @@ export const LandingHero = () => {
                                     showPlan={false}
                                     dateValue={raceDate}
                                     onDateChange={setRaceDate}
+                                    datePlaceholder="Pick a date"
                                     dateSuggestion={{ date: suggestedDate, weeks: planInfo?.weeks ?? 18 }}
                                 />
                             </div>
@@ -151,9 +147,9 @@ export const LandingHero = () => {
                                         ? 'Almost there — enter a recent finish time.'
                                         : `${planInfo?.weeks ?? ''}-week plan ending ${format(effectiveDate, 'EEE, MMM d, yyyy')}. You can change everything later.`}
                                 </p>
-                                {tooHardForBase && planInfo && (
+                                {tooHardForBase && planInfo && planInfo.startingMi != null && (
                                     <p className="text-xs font-semibold text-ink border-l-[3px] border-marker pl-2 mt-2">
-                                        Heads up: this plan starts at {planInfo.startingMi} mi/wk, well above the
+                                        Heads up: this plan starts at {formatWeeklyVolume(planInfo.startingMi, units)}, well above the
                                         base you picked. The step-down plan may serve you better.
                                     </p>
                                 )}
@@ -196,7 +192,7 @@ export const LandingHero = () => {
                                                     >
                                                         <dt
                                                             className={clsx(
-                                                                'font-data text-[11px] font-bold whitespace-nowrap',
+                                                                'font-data text-xs font-bold whitespace-nowrap',
                                                                 s.isBase ? 'text-ink' : 'text-pencil',
                                                             )}
                                                         >
@@ -254,9 +250,14 @@ export const LandingHero = () => {
                 </div>
             </div>
 
-            <p className="text-[13px] text-pencil mt-3">
-                Works offline. Your link carries this setup, and the finished plan exports to your calendar.
-            </p>
+            <div className="mt-6 pt-4 border-t border-rule flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-pencil">
+                <p>
+                    Plans from <em>Advanced Marathoning</em> and <em>Faster Road Racing</em>, by Pfitzinger, Douglas and Latter.
+                </p>
+                <p>
+                    Works offline. Your link carries this setup, and the finished plan exports to your calendar.
+                </p>
+            </div>
         </div>
     );
 };

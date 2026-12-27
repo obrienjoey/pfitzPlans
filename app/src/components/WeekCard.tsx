@@ -64,15 +64,15 @@ export const WeekCard = ({
                         {format(week.weekStart, 'MMM d')} – {format(week.weekEnd, 'MMM d')}
                         {isCurrentWeek && <span className="ml-2 border-l border-ink/40 pl-2 font-sans text-ink font-bold">This week</span>}
                     </div>
-                    <div className="text-xs text-pencil">
-                        {label}
+                    <div className="text-xs text-pencil flex flex-wrap items-center gap-x-2">
+                        <span>{label}</span>
                         {qualityCount > 0 && (
-                            <span className="ml-2 border-l border-rule pl-2 text-ink font-semibold">{qualityCount} quality {qualityCount === 1 ? 'session' : 'sessions'}</span>
+                            <span className="border-l border-rule pl-2 text-ink font-semibold whitespace-nowrap">{qualityCount} quality {qualityCount === 1 ? 'session' : 'sessions'}</span>
                         )}
                     </div>
                 </div>
                 {actualVolume != null && (
-                    <div className={`text-right flex-none font-data text-[11px] font-bold ${actualVolume > 0 ? 'text-ink' : 'text-pencil'}`}>
+                    <div className={`text-right flex-none font-data text-xs font-bold whitespace-nowrap ${actualVolume > 0 ? 'text-ink' : 'text-pencil'}`}>
                         {actualVolume > 0 ? `✓ ${actualVolume} logged` : '0 logged'}
                     </div>
                 )}

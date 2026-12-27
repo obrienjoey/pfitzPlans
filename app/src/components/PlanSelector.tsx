@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { PlanInfo } from '../types';
 import { usePlanStore } from '../store/usePlanStore';
-import { planFitsBase, structuredMeta } from '../lib/planCatalog';
+import { planFitsBase, structuredMeta, formatPlanShortName } from '../lib/planCatalog';
 import clsx from 'clsx';
 
 /** Plan descriptions arrive as '"Title" from "Book" by Author' — drop the quote marks. */
@@ -30,13 +30,13 @@ const summarize = (text: string | undefined): string => {
     return first.length > 140 ? `${first.slice(0, 137).trim()}…` : first;
 };
 
-const BASE_OPTIONS: Array<{ label: string; value: number }> = [
-    { label: 'Under 20', value: 15 },
-    { label: '20s', value: 25 },
-    { label: '30s', value: 35 },
-    { label: '40s', value: 45 },
-    { label: '50s', value: 55 },
-    { label: '60+', value: 65 },
+const BASE_OPTIONS: Array<{ miLabel: string; kmLabel: string; value: number }> = [
+    { miLabel: 'Under 20 mi/wk', kmLabel: 'Under 30 km/wk', value: 15 },
+    { miLabel: '20s mi/wk', kmLabel: '30–50 km/wk', value: 25 },
+    { miLabel: '30s mi/wk', kmLabel: '50–65 km/wk', value: 35 },
+    { miLabel: '40s mi/wk', kmLabel: '65–80 km/wk', value: 45 },
+    { miLabel: '50s mi/wk', kmLabel: '80–95 km/wk', value: 55 },
+    { miLabel: '60+ mi/wk', kmLabel: '95+ km/wk', value: 65 },
 ];
 
 interface PlanSelectorProps {
@@ -55,7 +55,8 @@ interface PlanSelectorProps {
  * (red is reserved for the coach's-pen annotations — see index.css).
  */
 export const PlanSelector = ({ selectedId, onSelect, baseMi: controlledBase, onBaseMiChange }: PlanSelectorProps) => {
-    const { availablePlans } = usePlanStore();
+    const availablePlans = usePlanStore((s) => s.availablePlans);
+    const units = usePlanStore((s) => s.units);
     const [internalBase, setInternalBase] = useState<number | null>(null);
     const baseMi = controlledBase !== undefined ? controlledBase : internalBase;
     const setBaseMi = (next: number | null) => {
@@ -86,21 +87,21 @@ export const PlanSelector = ({ selectedId, onSelect, baseMi: controlledBase, onB
                     <p className="text-xs text-pencil mt-0.5">
                         Optional — plans that start at or below your base are marked “Fits your base”.
                     </p>
-                    <div role="group" aria-labelledby="plan-base-label" className="flex flex-wrap gap-2 mt-3">
-                        {BASE_OPTIONS.map(({ label, value }) => (
+                    <div role="group" aria-labelledby="plan-base-label" className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">
+                        {BASE_OPTIONS.map(({ miLabel, kmLabel, value }) => (
                             <button
                                 key={value}
                                 type="button"
                                 aria-pressed={baseMi === value}
                                 onClick={() => setBaseMi(baseMi === value ? null : value)}
                                 className={clsx(
-                                    'px-3 py-2 min-h-[44px] text-xs font-bold border transition-colors',
+                                    'px-3 py-2 min-h-[44px] text-xs font-bold border transition-colors whitespace-nowrap',
                                     baseMi === value
                                         ? 'bg-ink text-paper border-ink'
                                         : 'bg-paper text-pencil border-rule hover:border-pencil hover:text-ink'
                                 )}
                             >
-                                {label} mi/wk
+                                {units === 'km' ? kmLabel : miLabel}
                             </button>
                         ))}
                     </div>
@@ -131,7 +132,7 @@ export const PlanSelector = ({ selectedId, onSelect, baseMi: controlledBase, onB
                                     <span
                                         aria-hidden="true"
                                         className={clsx(
-                                            'w-4 h-4 flex-none border flex items-center justify-center text-[10px] font-bold',
+                                            'w-4 h-4 flex-none border flex items-center justify-center text-xs leading-none font-bold',
                                             isSelected ? 'bg-ink text-paper border-ink' : 'border-pencil/50 text-transparent'
                                         )}
                                     >
@@ -139,10 +140,10 @@ export const PlanSelector = ({ selectedId, onSelect, baseMi: controlledBase, onB
                                     </span>
                                     <span className="flex-1 min-w-0">
                                         <span className="block font-display font-semibold text-xl leading-tight truncate">
-                                            {plan.shortName ?? plan.name}
+                                            {formatPlanShortName(plan, units)}
                                         </span>
                                         <span className="block text-xs text-pencil mt-0.5">
-                                            <span className="font-data">{structuredMeta(plan)}</span>
+                                            <span className="font-data">{structuredMeta(plan, units)}</span>
                                             <span className="hidden sm:inline"> · {summarize(plan.description)}</span>
                                         </span>
                                     </span>
