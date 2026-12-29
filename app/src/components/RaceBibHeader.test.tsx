@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { RaceBibHeader } from './RaceBibHeader';
-import { usePlanStore } from '../store/usePlanStore';
+import { usePlanStore, selectWorkoutStatus } from '../store/usePlanStore';
 import type { RenderedPlan } from '../types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -97,10 +97,10 @@ describe('RaceBibHeader', () => {
         );
 
         fireEvent.click(screen.getByRole('button', { name: /Mark today's workout/ }));
-        expect(usePlanStore.getState().workoutLogs['test_plan-w0-d2']).toBe('completed');
+        expect(selectWorkoutStatus(0, 2)(usePlanStore.getState())).toBe('completed');
         expect(screen.getByRole('button', { name: /Undo today/ })).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: /Undo today/ }));
-        expect(usePlanStore.getState().workoutLogs['test_plan-w0-d2']).toBeUndefined();
+        expect(selectWorkoutStatus(0, 2)(usePlanStore.getState())).toBe('none');
     });
 });

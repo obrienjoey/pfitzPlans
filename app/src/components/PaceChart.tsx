@@ -8,8 +8,7 @@ import {
     type TrainingPaces,
     type EquivalentTimes,
 } from '../lib/paceCalculator';
-import { KM_PER_MILE } from '../lib/constants';
-import { zoneColor } from '../lib/zoneColors';
+import { formatPaceRange, formatZonePace, zoneColor } from '../lib/formatters';
 import type { RaceInputState } from '../store/usePlanStore';
 import clsx from 'clsx';
 
@@ -102,18 +101,6 @@ export const PaceChart = ({
     if (!paces) return null;
 
     const isFRRPlan = planType !== 'Marathon';
-    const KM_TO_MILE = KM_PER_MILE;
-
-    const formatRange = (range: { min: number; max: number }) => {
-        if (units === 'km') {
-            if (range.min === range.max) return `${formatTime(range.min)} /km`;
-            return `${formatTime(range.min)} – ${formatTime(range.max)} /km`;
-        }
-        const minMile = range.min * KM_TO_MILE;
-        const maxMile = range.max * KM_TO_MILE;
-        if (range.min === range.max) return `${formatTime(minMile)} /mi`;
-        return `${formatTime(minMile)} – ${formatTime(maxMile)} /mi`;
-    };
 
     const racePaces = equivalents
         ? [
@@ -124,10 +111,8 @@ export const PaceChart = ({
           ]
         : [];
 
-    const formatRacePace = (paceKm: number) => {
-        const pace = units === 'km' ? paceKm : paceKm * KM_TO_MILE;
-        return `${formatTime(pace)} /${units}`;
-    };
+    const formatRacePace = (paceKm: number) =>
+        formatPaceRange({ min: paceKm, max: paceKm }, units, true);
 
     // Calculate full track interval table for VO2 Max.
     // When the zone is a single pace (min == max), show one value, not "1:44–1:44".
@@ -266,7 +251,7 @@ export const PaceChart = ({
                                             {purpose && <p className="hidden sm:block text-xs text-pencil mt-1 max-w-[68ch]">{purpose}</p>}
                                         </div>
                                         <div className="font-data font-bold text-sm text-ink whitespace-nowrap shrink-0 sm:text-right mt-1.5 sm:mt-0">
-                                            {zone === 'Recovery' ? `> ${formatRange({ min: range.min, max: range.min })}` : formatRange(range)}
+                                            {formatZonePace(paces, zone, units, { includeUnit: true })}
                                         </div>
                                     </div>
                                 );

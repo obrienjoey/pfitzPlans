@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { format, addWeeks, addDays, startOfDay } from 'date-fns';
 import clsx from 'clsx';
 import { usePlanStore } from '../store/usePlanStore';
-import { calculateTrainingPaces, formatTime, formatTimeHMS, parseTimeString } from '../lib/paceCalculator';
+import { calculateTrainingPaces, formatTimeHMS, parseTimeString } from '../lib/paceCalculator';
+import { formatZonePace } from '../lib/formatters';
 import { structuredMeta, formatPlanShortName, formatWeeklyVolume } from '../lib/planCatalog';
-import { KM_PER_MILE } from '../lib/constants';
 import { CalibrationForm } from './CalibrationForm';
 import { PlanSelector } from './PlanSelector';
 
@@ -75,14 +75,8 @@ export const LandingHero = () => {
           ]
         : [];
 
-    const paceOf = (zone: 'Lactate Threshold' | 'VO2 Max') => {
-        const range = preview?.paces[zone];
-        if (!range) return '—';
-        const conv = units === 'km'
-            ? range
-            : { min: range.min * KM_PER_MILE, max: range.max * KM_PER_MILE };
-        return `${formatTime(conv.min)}${conv.min !== conv.max ? ` – ${formatTime(conv.max)}` : ''} /${units}`;
-    };
+    const paceOf = (zone: 'Lactate Threshold' | 'VO2 Max') =>
+        formatZonePace(preview?.paces, zone, units, { includeUnit: true }) ?? '—';
 
     return (
         <div className="w-full max-w-6xl mx-auto min-w-0">

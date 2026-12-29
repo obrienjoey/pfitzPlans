@@ -2,8 +2,9 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { format, parseISO, isValid, startOfDay } from 'date-fns';
 import { MAX_RACE_YEAR, MIN_RACE_YEAR } from '../lib/constants';
+import { calculateSchedule, calculateWeeklyVolume } from '../lib/calculator';
 
-import type { PlanInfo, RenderedPlan, ScheduleFingerprint } from '../types';
+import type { Plan, PlanInfo, RenderedPlan, ScheduleFingerprint } from '../types';
 import FALLBACK_PLANS_JSON from '../data/plans.json';
 
 /**
@@ -21,7 +22,7 @@ export interface RaceInputState {
   time: string; // "H:MM:SS" or "MM:SS"
 }
 
-interface PlanState {
+export interface PlanState {
     availablePlans: PlanInfo[];
     manifestLoaded: boolean;
     selectedPlanId: string;
@@ -36,7 +37,7 @@ interface PlanState {
     setRaceDate: (date: Date | null) => void;
     setUnits: (units: 'mi' | 'km') => void;
     setRaceInput: (input: RaceInputState | null) => void;
-    setSchedule: (schedule: RenderedPlan | null) => void;
+    syncSchedule: (plan: Plan) => void;
     moveWorkout: (fromWeekIndex: number, fromDayIndex: number, toWeekIndex: number, toDayIndex: number) => void;
     setWorkoutStatus: (weekIndex: number, dayIndex: number, status: WorkoutStatus) => void;
 }
@@ -76,6 +77,71 @@ const dateToStorageKey = (d: Date | string | null | undefined): string | null =>
     const dateObj = d instanceof Date ? d : parseISO(d);
     if (!isValid(dateObj)) return null;
     return format(startOfDay(dateObj), 'yyyy-MM-dd');
+};
+
+/** Private storage key for a workout log entry (persisted in localStorage). */
+const logKey = (planId: string, weekIndex: number, dayIndex: number): string =>
+    `${planId}-w${weekIndex}-d${dayIndex}`;
+
+/** Toggle states that count toward Logged Volume (skipped / untoggled do not). */
+const LOGGED_STATUSES: ReadonlySet<WorkoutStatus> = new Set(['completed', 'modified']);
+
+/**
+ * Guard predicate for durable schedule reuse (issue #14).
+ * A stored schedule is safe to keep showing iff, compared by value, its
+ * fingerprint matches the current plan id and normalised race date.
+ */
+const scheduleMatchesConfig = (
+    schedule: RenderedPlan | null | undefined,
+    selectedPlanId: string,
+    raceDate: Date | string | null | undefined
+): boolean => {
+    if (!schedule || !schedule.fp) return false;
+    const raceDateKey = dateToStorageKey(raceDate);
+    if (!raceDateKey) return false;
+    return schedule.fp.planId === selectedPlanId && schedule.fp.raceDateKey === raceDateKey;
+};
+
+/**
+ * Returns the active Schedule iff its fingerprint matches the current
+ * selectedPlanId and raceDate by value; otherwise null.
+ */
+export const selectValidSchedule = (state: PlanState): RenderedPlan | null =>
+    scheduleMatchesConfig(state.currentSchedule, state.selectedPlanId, state.raceDate)
+        ? state.currentSchedule
+        : null;
+
+/** Selector factory for a single slot's Workout Log status. */
+export const selectWorkoutStatus = (weekIndex?: number, dayIndex?: number) =>
+    (state: PlanState): WorkoutStatus => {
+        if (weekIndex === undefined || dayIndex === undefined || weekIndex < 0 || dayIndex < 0) {
+            return 'none';
+        }
+        return state.workoutLogs[logKey(state.selectedPlanId, weekIndex, dayIndex)] ?? 'none';
+    };
+
+/**
+ * Derives Logged Volume per week from the Workout Log for the active Schedule.
+ * Future weeks (weekStart > now) return null so charts/cards render planned-only.
+ */
+export const selectWeeklyLoggedVolumes = (
+    state: PlanState,
+    now: Date = new Date()
+): Array<number | null> => {
+    const schedule = selectValidSchedule(state);
+    if (!schedule) return [];
+
+    return schedule.weeks.map((week, weekIndex) => {
+        if (new Date(week.weekStart) > now) return null;
+        const loggedOnly = {
+            ...week,
+            workouts: week.workouts.filter((_, dayIndex) => {
+                const status = state.workoutLogs[logKey(state.selectedPlanId, weekIndex, dayIndex)];
+                return !!status && LOGGED_STATUSES.has(status);
+            }),
+        };
+        return calculateWeeklyVolume(loggedOnly, state.units).average;
+    });
 };
 
 const parseStoredDate = (val: string | Date | unknown): Date | null => {
@@ -188,6 +254,7 @@ export const usePlanStore = create<PlanState>()(
                 // the old per-type preset resets presented guessed times as theirs).
                 const updates: Partial<PlanState> = { selectedPlanId: id };
                 if (id !== get().selectedPlanId) {
+                    updates.currentSchedule = null;
                     updates.workoutLogs = {};
                 }
                 set(updates);
@@ -198,12 +265,20 @@ export const usePlanStore = create<PlanState>()(
                 const changed = currentDateKey !== newDateKey;
                 return {
                     raceDate: date ? startOfDay(date) : null,
+                    currentSchedule: changed ? null : state.currentSchedule,
                     workoutLogs: changed ? {} : state.workoutLogs,
                 };
             }),
             setUnits: (units) => set({ units }),
             setRaceInput: (input) => set({ raceInput: input }),
-            setSchedule: (schedule) => set({ currentSchedule: schedule }),
+            syncSchedule: (plan) => set((state) => {
+                if (!state.raceDate) return {};
+                if (plan.id !== state.selectedPlanId) return {};
+                if (scheduleMatchesConfig(state.currentSchedule, state.selectedPlanId, state.raceDate)) {
+                    return {};
+                }
+                return { currentSchedule: calculateSchedule(plan, state.raceDate) };
+            }),
             moveWorkout: (fromWeekIndex, fromDayIndex, toWeekIndex, toDayIndex) => set((state) => {
                 const schedule = state.currentSchedule;
                 if (!schedule) return {};
@@ -230,8 +305,8 @@ export const usePlanStore = create<PlanState>()(
                 Object.assign(toDay, fromRest, { date: toDate, dayOfWeek: toDOW });
 
                 // Swap completion status logs
-                const fromKey = `${state.selectedPlanId}-w${fromWeekIndex}-d${fromDayIndex}`;
-                const toKey = `${state.selectedPlanId}-w${toWeekIndex}-d${toDayIndex}`;
+                const fromKey = logKey(state.selectedPlanId, fromWeekIndex, fromDayIndex);
+                const toKey = logKey(state.selectedPlanId, toWeekIndex, toDayIndex);
                 const newLogs = { ...state.workoutLogs };
                 const fromStatus = newLogs[fromKey];
                 const toStatus = newLogs[toKey];
@@ -254,7 +329,7 @@ export const usePlanStore = create<PlanState>()(
                 };
             }),
             setWorkoutStatus: (weekIndex, dayIndex, status) => set((state) => {
-                const key = `${state.selectedPlanId}-w${weekIndex}-d${dayIndex}`;
+                const key = logKey(state.selectedPlanId, weekIndex, dayIndex);
                 const newLogs = { ...state.workoutLogs };
                 if (status === 'none') {
                     delete newLogs[key];

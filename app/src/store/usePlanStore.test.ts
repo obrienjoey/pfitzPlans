@@ -1,6 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { usePlanStore, migratePersistedState } from './usePlanStore';
-import type { RenderedPlan } from '../types';
+import {
+    usePlanStore,
+    migratePersistedState,
+    selectValidSchedule,
+    selectWorkoutStatus,
+    selectWeeklyLoggedVolumes,
+} from './usePlanStore';
+import { calculateWeeklyVolume } from '../lib/calculator';
+import type { Plan, RenderedPlan } from '../types';
 
 describe('usePlanStore', () => {
     const mockPlan: RenderedPlan = {
@@ -98,57 +105,54 @@ describe('usePlanStore', () => {
     });
 
 
-    it('sets workout completion status', () => {
+    it('sets and reads workout completion status through the store seam', () => {
         const { setWorkoutStatus } = usePlanStore.getState();
-        
-        // Initially empty
+
         usePlanStore.setState({ workoutLogs: {} });
-        expect(usePlanStore.getState().workoutLogs).toEqual({});
+        expect(selectWorkoutStatus(0, 0)(usePlanStore.getState())).toBe('none');
+        expect(selectWorkoutStatus(undefined, 0)(usePlanStore.getState())).toBe('none');
+        expect(selectWorkoutStatus(-1, 0)(usePlanStore.getState())).toBe('none');
 
-        // Set status
         setWorkoutStatus(0, 0, 'completed');
-        const planId = usePlanStore.getState().selectedPlanId;
-        expect(usePlanStore.getState().workoutLogs[`${planId}-w0-d0`]).toBe('completed');
+        expect(selectWorkoutStatus(0, 0)(usePlanStore.getState())).toBe('completed');
 
-        // Reset/clear status
         setWorkoutStatus(0, 0, 'none');
-        expect(usePlanStore.getState().workoutLogs[`${planId}-w0-d0`]).toBeUndefined();
+        expect(selectWorkoutStatus(0, 0)(usePlanStore.getState())).toBe('none');
     });
 
     it('swaps workout completion status when moveWorkout is called', () => {
         const { setWorkoutStatus, moveWorkout } = usePlanStore.getState();
-        const planId = usePlanStore.getState().selectedPlanId;
 
         usePlanStore.setState({ workoutLogs: {} });
         setWorkoutStatus(0, 0, 'completed');
         setWorkoutStatus(0, 1, 'skipped');
 
-        // Swap workouts
         moveWorkout(0, 0, 0, 1);
 
-        const state = usePlanStore.getState();
-        expect(state.workoutLogs[`${planId}-w0-d0`]).toBe('skipped');
-        expect(state.workoutLogs[`${planId}-w0-d1`]).toBe('completed');
+        expect(selectWorkoutStatus(0, 0)(usePlanStore.getState())).toBe('skipped');
+        expect(selectWorkoutStatus(0, 1)(usePlanStore.getState())).toBe('completed');
     });
 
-    it('clears completion marks when plan changes', () => {
+    it('clears schedule and completion marks when plan changes', () => {
         const { setWorkoutStatus, setPlanId } = usePlanStore.getState();
         usePlanStore.setState({ selectedPlanId: 'planA', workoutLogs: {} });
         setWorkoutStatus(0, 0, 'completed');
 
         setPlanId('planB');
 
-        expect(usePlanStore.getState().workoutLogs).toEqual({});
+        expect(usePlanStore.getState().currentSchedule).toBeNull();
+        expect(selectWorkoutStatus(0, 0)(usePlanStore.getState())).toBe('none');
     });
 
-    it('clears completion marks when race date changes', () => {
+    it('clears schedule and completion marks when race date changes', () => {
         const { setWorkoutStatus, setRaceDate } = usePlanStore.getState();
-        usePlanStore.setState({ raceDate: new Date('2026-06-07'), workoutLogs: {} });
+        usePlanStore.setState({ raceDate: new Date(2026, 5, 7), workoutLogs: {} });
         setWorkoutStatus(0, 0, 'completed');
 
-        setRaceDate(new Date('2026-08-01'));
+        setRaceDate(new Date(2026, 7, 1));
 
-        expect(usePlanStore.getState().workoutLogs).toEqual({});
+        expect(usePlanStore.getState().currentSchedule).toBeNull();
+        expect(selectWorkoutStatus(0, 0)(usePlanStore.getState())).toBe('none');
     });
 
     it('persists the schedule fingerprint alongside the saved schedule', () => {
@@ -272,5 +276,203 @@ describe('usePlanStore', () => {
         // Corrupt schedule is discarded; store stays usable
         expect(usePlanStore.getState().currentSchedule).toBeNull();
         expect(usePlanStore.getState().workoutLogs).toEqual({});
+    });
+
+    describe('schedule lifecycle, fingerprint guard & syncSchedule', () => {
+        const canonicalPlan: Plan = {
+            id: 'test_plan',
+            name: 'Test Plan',
+            type: 'Marathon',
+            units: 'mi',
+            schedule: [{
+                workouts: [
+                    { title: 'Run A', distance: [12, 14] },
+                    { title: 'Run B', distance: 10 },
+                    { title: 'Run C' },
+                ]
+            }]
+        };
+
+        const persistReorderedSchedule = (order: string[]) => {
+            localStorage.setItem('plan-storage', JSON.stringify({
+                state: {
+                    selectedPlanId: 'test_plan',
+                    raceDate: '2026-06-07',
+                    units: 'mi',
+                    raceInput: { distance: 'Marathon', time: '3:30:00' },
+                    currentSchedule: {
+                        raceDate: '2026-06-07',
+                        startDate: '2026-06-01',
+                        weeks: [{
+                            weekStart: '2026-06-01',
+                            weekEnd: '2026-06-07',
+                            weekNumber: 1,
+                            weeksToGoal: 1,
+                            workouts: order.map((title, i) => ({
+                                title,
+                                date: `2026-06-0${i + 1}`,
+                                dayOfWeek: i,
+                            }))
+                        }],
+                        fp: { planId: 'test_plan', raceDateKey: '2026-06-07' }
+                    },
+                    workoutLogs: {}
+                },
+                version: 0
+            }));
+        };
+
+        it('keeps a reordered schedule across rehydrate → syncSchedule with matching config', async () => {
+            persistReorderedSchedule(['Run C', 'Run A', 'Run B']);
+            await usePlanStore.persist.rehydrate();
+
+            usePlanStore.getState().syncSchedule(canonicalPlan);
+
+            const valid = selectValidSchedule(usePlanStore.getState());
+            expect(valid).not.toBeNull();
+            expect(valid!.weeks[0].workouts.map(w => w.title)).toEqual(['Run C', 'Run A', 'Run B']);
+        });
+
+        it('keeps a saved reorder when setPlanId/setRaceDate are called with the same values (URL init)', async () => {
+            persistReorderedSchedule(['Run C', 'Run A', 'Run B']);
+            await usePlanStore.persist.rehydrate();
+
+            usePlanStore.getState().setPlanId('test_plan');
+            usePlanStore.getState().setRaceDate(new Date(2026, 5, 7));
+            usePlanStore.getState().syncSchedule(canonicalPlan);
+
+            const valid = selectValidSchedule(usePlanStore.getState());
+            expect(valid!.weeks[0].workouts.map(w => w.title)).toEqual(['Run C', 'Run A', 'Run B']);
+        });
+
+        it('regenerates canonical order and clears logs when race date changes', async () => {
+            persistReorderedSchedule(['Run C', 'Run A', 'Run B']);
+            await usePlanStore.persist.rehydrate();
+            usePlanStore.getState().setWorkoutStatus(0, 0, 'completed');
+
+            usePlanStore.getState().setRaceDate(new Date(2026, 7, 2));
+            expect(selectValidSchedule(usePlanStore.getState())).toBeNull();
+            expect(selectWorkoutStatus(0, 0)(usePlanStore.getState())).toBe('none');
+
+            usePlanStore.getState().syncSchedule(canonicalPlan);
+            const valid = selectValidSchedule(usePlanStore.getState());
+            expect(valid!.weeks[0].workouts.map(w => w.title)).toEqual(['Run A', 'Run B', 'Run C']);
+        });
+
+        it('regenerates canonical order when plan changes', async () => {
+            persistReorderedSchedule(['Run C', 'Run A', 'Run B']);
+            await usePlanStore.persist.rehydrate();
+
+            const plan2: Plan = { ...canonicalPlan, id: 'test_plan2' };
+            usePlanStore.getState().setPlanId('test_plan2');
+            expect(selectValidSchedule(usePlanStore.getState())).toBeNull();
+
+            usePlanStore.getState().syncSchedule(plan2);
+            const valid = selectValidSchedule(usePlanStore.getState());
+            expect(valid!.weeks[0].workouts.map(w => w.title)).toEqual(['Run A', 'Run B', 'Run C']);
+        });
+
+        it('returns null from selectValidSchedule when fingerprint is missing or mismatched', () => {
+            const legacy = structuredClone(mockPlan);
+            delete (legacy as Partial<RenderedPlan>).fp;
+            usePlanStore.setState({
+                selectedPlanId: 'test',
+                raceDate: new Date(2026, 0, 1),
+                currentSchedule: legacy,
+            });
+            expect(selectValidSchedule(usePlanStore.getState())).toBeNull();
+
+            usePlanStore.setState({
+                selectedPlanId: 'other_plan',
+                raceDate: new Date(2026, 0, 1),
+                currentSchedule: structuredClone(mockPlan),
+            });
+            expect(selectValidSchedule(usePlanStore.getState())).toBeNull();
+
+            usePlanStore.setState({
+                selectedPlanId: 'test',
+                raceDate: null,
+                currentSchedule: structuredClone(mockPlan),
+            });
+            expect(selectValidSchedule(usePlanStore.getState())).toBeNull();
+        });
+
+        it('ignores syncSchedule when plan.id does not match selectedPlanId or raceDate is null', () => {
+            usePlanStore.setState({
+                selectedPlanId: 'other_plan',
+                raceDate: new Date(2026, 5, 7),
+                currentSchedule: null,
+            });
+            usePlanStore.getState().syncSchedule(canonicalPlan);
+            expect(selectValidSchedule(usePlanStore.getState())).toBeNull();
+
+            usePlanStore.setState({
+                selectedPlanId: 'test_plan',
+                raceDate: null,
+                currentSchedule: null,
+            });
+            usePlanStore.getState().syncSchedule(canonicalPlan);
+            expect(selectValidSchedule(usePlanStore.getState())).toBeNull();
+        });
+    });
+
+    describe('selectWeeklyLoggedVolumes', () => {
+        const twoWeekPlan: Plan = {
+            id: 'vol_plan',
+            name: 'Volume Plan',
+            type: 'Marathon',
+            units: 'mi',
+            schedule: [
+                {
+                    workouts: [
+                        { title: 'LT Run', distance: [12, 14] },
+                        { title: 'Easy Run', distance: 10 },
+                        { title: 'Rest' },
+                    ]
+                },
+                {
+                    workouts: [
+                        { title: 'Long Run', distance: 16 },
+                    ]
+                }
+            ]
+        };
+
+        beforeEach(() => {
+            usePlanStore.setState({
+                selectedPlanId: 'vol_plan',
+                raceDate: new Date(2026, 5, 14), // week 0 starts 2026-06-01, week 1 starts 2026-06-08
+                units: 'mi',
+                currentSchedule: null,
+                workoutLogs: {},
+            });
+            usePlanStore.getState().syncSchedule(twoWeekPlan);
+        });
+
+        it('sums completed and modified workouts, ignores skipped/untoggled, and returns null for future weeks', () => {
+            const { setWorkoutStatus } = usePlanStore.getState();
+            setWorkoutStatus(0, 0, 'completed'); // (12+14)/2 = 13 mi
+            setWorkoutStatus(0, 1, 'modified');  // 10 mi
+            setWorkoutStatus(0, 2, 'skipped');   // ignored
+
+            // Today is mid-week 1 (2026-06-03): week 0 started, week 1 is in the future
+            const volumes = selectWeeklyLoggedVolumes(usePlanStore.getState(), new Date(2026, 5, 3));
+            expect(volumes).toEqual([23, null]);
+        });
+
+        it('converts logged volume to km and matches planned average when the full week is logged', () => {
+            const { setWorkoutStatus, setUnits } = usePlanStore.getState();
+            setWorkoutStatus(0, 1, 'completed'); // 10 mi -> 16.1 km
+            setUnits('km');
+
+            const afterEnd = new Date(2026, 5, 20);
+            expect(selectWeeklyLoggedVolumes(usePlanStore.getState(), afterEnd)).toEqual([16.1, 0]);
+
+            setUnits('mi');
+            setWorkoutStatus(0, 0, 'completed');
+            const schedule = selectValidSchedule(usePlanStore.getState())!;
+            expect(selectWeeklyLoggedVolumes(usePlanStore.getState(), afterEnd)[0])
+                .toBe(calculateWeeklyVolume(schedule.weeks[0], 'mi').average);
+        });
     });
 });

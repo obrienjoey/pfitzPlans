@@ -1,13 +1,18 @@
 import type { ReactNode } from 'react';
 import { format } from 'date-fns';
 import clsx from 'clsx';
-import type { RenderedPlan, Distance } from '../types';
-import { cleanPlanTitle, formatPaceRange, formatPlanLabel } from '../lib/formatters';
-import { KM_PER_MILE } from '../lib/constants';
+import type { RenderedPlan } from '../types';
+import {
+    cleanPlanTitle,
+    formatDistance,
+    formatPlanLabel,
+    formatZonePace,
+    isRestWorkout,
+    zoneColor,
+} from '../lib/formatters';
 import { getPaceZone, type TrainingPaces, type PaceZone } from '../lib/paceCalculator';
-import { zoneColor } from '../lib/zoneColors';
 import { getTodayContext } from '../lib/todayContext';
-import { usePlanStore } from '../store/usePlanStore';
+import { usePlanStore, selectWorkoutStatus } from '../store/usePlanStore';
 
 interface RaceBibHeaderProps {
     schedule: RenderedPlan;
@@ -20,22 +25,6 @@ interface RaceBibHeaderProps {
     /** Quiet plan actions (export/share/start over) rendered in the bib footer. */
     children?: ReactNode;
 }
-
-const formatDistance = (dist?: Distance, units: 'mi' | 'km' = 'mi'): string | null => {
-    if (dist === undefined) return null;
-    const conv = (v: number) => (units === 'km' ? Math.round(v * KM_PER_MILE * 10) / 10 : v);
-    return typeof dist === 'number' ? `${conv(dist)} ${units}` : `${conv(dist[0])}–${conv(dist[1])} ${units}`;
-};
-
-const paceLabel = (paces: TrainingPaces | undefined, zone: PaceZone | null, units: 'mi' | 'km'): string | null => {
-    if (!paces || !zone) return null;
-    const range = paces[zone];
-    if (!range) return null;
-    const body = zone === 'Recovery'
-        ? `> ${formatPaceRange({ min: range.min, max: range.min }, units)}`
-        : formatPaceRange(range, units);
-    return `${body} /${units}`;
-};
 
 const STRIP_ZONES: Array<{ key: PaceZone; short: string }> = [
     { key: 'Lactate Threshold', short: 'LT' },
@@ -66,14 +55,11 @@ export const RaceBibHeader = ({
     const { daysToRace } = ctx;
 
     const setWorkoutStatus = usePlanStore((s) => s.setWorkoutStatus);
-    const todayStatus = usePlanStore((s) => {
-        if (ctx.weekIndex < 0 || ctx.dayIndex < 0) return 'none';
-        return s.workoutLogs[`${s.selectedPlanId}-w${ctx.weekIndex}-d${ctx.dayIndex}`] || 'none';
-    });
+    const todayStatus = usePlanStore(selectWorkoutStatus(ctx.weekIndex, ctx.dayIndex));
 
     const eyebrow = daysToRace < 0 ? 'Race finished' : daysToRace === 0 ? 'Race day' : 'Days to race';
     const workout = ctx.workout;
-    const isRest = !!workout && (workout.tags?.includes('Rest') || workout.title.toLowerCase().includes('rest'));
+    const isRest = !!workout && isRestWorkout(workout);
     const todayLabel = !workout
         ? ctx.weekIndex >= 0
             ? 'Rest today'
@@ -94,7 +80,7 @@ export const RaceBibHeader = ({
     );
 
     const zone = workout ? getPaceZone(workout.title, workout.tags, workout.zone as PaceZone) : null;
-    const todayPace = paceLabel(paces, zone, units);
+    const todayPace = formatZonePace(paces, zone, units, { includeUnit: true });
     const todayDistance = workout && !isRest ? formatDistance(workout.distance, units) : null;
     const canLog = !!workout && !isRest && ctx.weekIndex >= 0 && ctx.dayIndex >= 0;
     const isDone = canLog && todayStatus === 'completed';
@@ -178,7 +164,7 @@ export const RaceBibHeader = ({
             {paces && (
                 <div className="px-4 sm:px-8 py-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-pencil border-t border-rule print:hidden" aria-label="Key training paces">
                     {STRIP_ZONES.map(({ key, short }) => {
-                        const label = paceLabel(paces, key, units);
+                        const label = formatZonePace(paces, key, units, { includeUnit: true });
                         return label ? (
                             <span key={key}>{short} <span className="font-data font-bold text-ink tabular-nums">{label}</span></span>
                         ) : null;

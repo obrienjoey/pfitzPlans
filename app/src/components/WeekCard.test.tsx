@@ -1,15 +1,13 @@
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { WeekCard } from './WeekCard';
+import { usePlanStore } from '../store/usePlanStore';
 import type { RenderedWeek } from '../types';
 
-vi.mock('../store/usePlanStore', () => ({
-    usePlanStore: () => ({
-        units: 'km'
-    })
-}));
-
 describe('WeekCard', () => {
+    beforeEach(() => {
+        usePlanStore.setState({ units: 'km', workoutLogs: {} });
+    });
     it('renders single volume when all workouts have fixed numbers', () => {
         const week: RenderedWeek = {
             weekStart: new Date('2026-06-01'),

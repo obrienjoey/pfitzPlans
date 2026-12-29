@@ -1,12 +1,10 @@
 import { useEffect, useState, useMemo } from 'react';
-import { usePlanStore } from '../store/usePlanStore';
+import { usePlanStore, selectValidSchedule, selectWeeklyLoggedVolumes } from '../store/usePlanStore';
 import { fetchPlan } from '../lib/parser';
-import { calculateSchedule, calculateWeeklyVolume } from '../lib/calculator';
-import { scheduleMatchesValid } from '../lib/scheduleGuard';
+import { calculateWeeklyVolume } from '../lib/calculator';
 import { format } from 'date-fns';
 import type { Plan, RenderedWeek } from '../types';
 import { calculateTrainingPaces, isQualityWorkout, parseTimeString } from '../lib/paceCalculator';
-import { completedVolumeForWeek } from '../lib/actualLog';
 import { WeekCard } from './WeekCard';
 import { PaceChart } from './PaceChart';
 import { MileageChart } from './MileageChart';
@@ -89,8 +87,17 @@ const parseWorkoutId = (id: string) => {
 };
 
 export const PlanViewer = () => {
+    const selectedPlanId = usePlanStore((s) => s.selectedPlanId);
+    const raceDate = usePlanStore((s) => s.raceDate);
+    const validSchedule = usePlanStore(selectValidSchedule);
+    const syncSchedule = usePlanStore((s) => s.syncSchedule);
+    const moveWorkout = usePlanStore((s) => s.moveWorkout);
+    const raceInput = usePlanStore((s) => s.raceInput);
+    const units = usePlanStore((s) => s.units);
+    const availablePlans = usePlanStore((s) => s.availablePlans);
+    const workoutLogs = usePlanStore((s) => s.workoutLogs);
+    const setRaceDate = usePlanStore((s) => s.setRaceDate);
 
-    const { selectedPlanId, raceDate, currentSchedule, setSchedule, moveWorkout, raceInput, units, availablePlans, workoutLogs, setRaceDate } = usePlanStore();
     const [plan, setPlan] = useState<Plan | null>(null);
     const [activeId, setActiveId] = useState<string | null>(null);
     const [overId, setOverId] = useState<string | null>(null);
@@ -105,13 +112,6 @@ export const PlanViewer = () => {
     const planInfo = useMemo(() => {
         return availablePlans.find(p => p.id === selectedPlanId);
     }, [availablePlans, selectedPlanId]);
-
-    // Derived valid schedule: returns currentSchedule iff its fingerprint matches
-    // selectedPlanId and raceDate by value. Immediately null when config changes,
-    // preventing any 1-frame render flash of a mismatched schedule.
-    const validSchedule = useMemo(() => {
-        return scheduleMatchesValid(currentSchedule, selectedPlanId, raceDate) ? currentSchedule : null;
-    }, [currentSchedule, selectedPlanId, raceDate]);
 
     // Sensors for better UX (especially avoiding conflict with scrolling)
     const sensors = useSensors(
@@ -162,20 +162,13 @@ export const PlanViewer = () => {
     const paces = data?.paces;
     const equivalents = data?.equivalents;
 
-    // Calculate canonical schedule when inputs change — but only when the currently stored
-    // schedule is NOT valid for reuse. Guard-based TRUST (issue #14): a persisted schedule
-    // whose fingerprint matches the current configuration (same plan, same race date) is kept
-    // as-is, preserving any reordered workouts across reloads. A mismatch or absence is a
-    // deliberate fresh start: regenerate canonical (which resets reorders).
+    // Synchronize the store's Schedule whenever the loaded Plan or Race Date
+    // changes; the store preserves any valid persisted reorder internally.
     useEffect(() => {
         if (plan && raceDate) {
-            if (validSchedule) {
-                return;
-            }
-            const canonical = calculateSchedule(plan, raceDate);
-            setSchedule(canonical);
+            syncSchedule(plan);
         }
-    }, [plan, raceDate, validSchedule, setSchedule]);
+    }, [plan, raceDate, syncSchedule]);
 
     const currentWeekIndex = useMemo(() => {
         if (!validSchedule) return -1;
@@ -217,15 +210,11 @@ export const PlanViewer = () => {
 
     // Logged mileage per week from the completion toggles. Future weeks are
     // null (nothing to log yet) so charts/cards render planned-only.
-    const actualVolumes = useMemo(() => {
-        if (!validSchedule) return [];
-        const today = new Date();
-        return validSchedule.weeks.map((week, idx) =>
-            new Date(week.weekStart) <= today
-                ? completedVolumeForWeek(week, idx, selectedPlanId, workoutLogs, units)
-                : null
-        );
-    }, [validSchedule, selectedPlanId, workoutLogs, units]);
+    const actualVolumes = useMemo(
+        () => selectWeeklyLoggedVolumes(usePlanStore.getState()),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [validSchedule, workoutLogs, units]
+    );
 
     const handleDragStart = (event: DragStartEvent) => {
         setActiveId(event.active.id as string);

@@ -1,27 +1,19 @@
 import { useState, useEffect } from 'react';
-import type { RenderedWorkout, Distance } from '../types';
+import type { RenderedWorkout } from '../types';
 import clsx from 'clsx';
-import { formatPlanLabel, cleanPlanTitle, formatPaceRange } from '../lib/formatters';
+import {
+    formatPlanLabel,
+    cleanPlanTitle,
+    formatDistance,
+    formatZonePace,
+    isRestWorkout,
+    isRaceWorkout,
+    zoneColor,
+} from '../lib/formatters';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { getPaceZone, type TrainingPaces, type PaceZone } from '../lib/paceCalculator';
-import { KM_PER_MILE } from '../lib/constants';
-import { zoneColor } from '../lib/zoneColors';
-import { usePlanStore, type WorkoutStatus } from '../store/usePlanStore';
-
-const convert = (val: number, toMetric: boolean) => {
-    if (toMetric) return Math.round(val * KM_PER_MILE * 10) / 10;
-    return val;
-};
-
-const formatDistance = (dist?: Distance, units: 'mi' | 'km' = 'mi') => {
-    if (dist === undefined) return null;
-    const isMetric = units === 'km';
-    if (typeof dist === 'number') {
-        return `${convert(dist, isMetric)} ${units}`;
-    }
-    return `${convert(dist[0], isMetric)}–${convert(dist[1], isMetric)} ${units}`;
-};
+import { usePlanStore, selectWorkoutStatus, type WorkoutStatus } from '../store/usePlanStore';
 
 const GripIcon = () => (
     <svg viewBox="0 0 10 16" fill="currentColor" className="w-3 h-4" aria-hidden="true">
@@ -72,8 +64,8 @@ const DayCardContent = ({
     attributes,
     listeners,
 }: DayCardContentProps) => {
-    const isRest = workout.tags?.includes('Rest') || workout.title.toLowerCase().includes('rest');
-    const isRace = workout.tags?.includes('Race') || workout.title.toLowerCase().includes('goal race');
+    const isRest = isRestWorkout(workout);
+    const isRace = isRaceWorkout(workout);
     const displayDate = date || workout.date;
     const today = new Date();
     const isToday = today.toDateString() === new Date(displayDate).toDateString();
@@ -81,18 +73,10 @@ const DayCardContent = ({
     const displayTitle = cleanPlanTitle(workout.title);
 
     const zone = getPaceZone(workout.title, workout.tags, workout.zone as PaceZone);
-    const paceRange = (paces && zone) ? paces[zone] : null;
     const zc = zoneColor(zone);
+    const paceString = formatZonePace(paces, zone, units);
 
-    const paceString = (paceRange && zone === 'Recovery')
-        ? `> ${formatPaceRange({ min: paceRange.min, max: paceRange.min }, units, false)}`
-        : paceRange ? formatPaceRange(paceRange, units, false) : null;
-
-    const status = usePlanStore(state => {
-        if (weekIndex === undefined || dayIndex === undefined) return 'none';
-        const key = `${state.selectedPlanId}-w${weekIndex}-d${dayIndex}`;
-        return state.workoutLogs[key] || 'none';
-    });
+    const status = usePlanStore(selectWorkoutStatus(weekIndex, dayIndex));
     const setWorkoutStatus = usePlanStore(state => state.setWorkoutStatus);
 
     const [menuOpen, setMenuOpen] = useState(false);
