@@ -218,7 +218,6 @@ export const Header = () => {
                                     : 'border-rule hover:border-pencil/80 hover:bg-ink/[0.02]'
                             }`}
                         >
-                            <div className="w-2 h-2 rounded-full bg-ink shrink-0" aria-hidden="true" />
                             {/* Race date + countdown lead (the glanceable runner fact);
                                 plan/result are secondary and yield on small screens. */}
                             <div className="flex flex-row items-center gap-2 min-w-0 overflow-hidden">
@@ -235,7 +234,7 @@ export const Header = () => {
                                         {shortPlanChip(planInfo, units)}
                                     </span>
                                     {raceInput && (
-                                        <span className="font-data text-xs text-pencil whitespace-nowrap">
+                                        <span className="font-data text-xs text-pencil whitespace-nowrap border-l border-rule pl-2">
                                             {raceInput.distance} {shortTime(raceInput.time)}
                                         </span>
                                     )}

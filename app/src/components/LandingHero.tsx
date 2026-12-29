@@ -95,7 +95,7 @@ export const LandingHero = () => {
                     >
                         Train from what you&rsquo;ve run.
                     </h1>
-                    <p className="text-pencil text-sm sm:text-[15px] leading-relaxed mt-3 max-w-[52ch]">
+                    <p className="text-pencil text-sm leading-relaxed mt-3 max-w-[52ch]">
                         Pick a Pfitzinger schedule, enter a recent result, and get every
                         workout with pace targets dated to your race day.
                     </p>
@@ -110,14 +110,16 @@ export const LandingHero = () => {
                             <div className="flex items-baseline justify-between gap-3 min-w-0">
                                 <p className="text-xs font-semibold text-pencil truncate">Your plan</p>
                                 <span className="font-data text-xs font-bold whitespace-nowrap shrink-0">
-                                    {planInfo ? `${planInfo.type}, ${planInfo.weeks} wk` : 'Select a plan'}
+                                    {planInfo ? planInfo.type : 'Select a plan'}
                                 </span>
                             </div>
                             <p className="font-display font-bold text-2xl leading-tight mt-1 text-ink">
                                 {planInfo ? formatPlanShortName(planInfo, units) : 'none selected'}
                             </p>
                             {planInfo && (
-                                <p className="font-data text-xs text-pencil mt-1">{structuredMeta(planInfo, units)}</p>
+                                <p className="font-data text-xs text-pencil mt-1">
+                                    {structuredMeta(planInfo, units).replace(new RegExp(`^${planInfo.weeks} weeks · `), '')}
+                                </p>
                             )}
 
                             <div className="mt-4">
@@ -142,10 +144,10 @@ export const LandingHero = () => {
                                 >
                                     Build my schedule
                                 </button>
-                                <p id="landing-build-hint" aria-live="polite" className="text-xs text-pencil mt-2">
+                                <p id="landing-build-hint" aria-live="polite" className="text-xs text-pencil mt-2 min-h-[2.25rem]">
                                     {seconds == null
-                                        ? 'Almost there — enter a recent finish time.'
-                                        : `${planInfo?.weeks ?? ''}-week plan ending ${format(effectiveDate, 'EEE, MMM d, yyyy')}. You can change everything later.`}
+                                        ? 'Enter a recent finish time to unlock your schedule.'
+                                        : `Ends ${format(effectiveDate, 'EEE, MMM d, yyyy')}. You can adjust everything later.`}
                                 </p>
                                 {tooHardForBase && planInfo && planInfo.startingMi != null && (
                                     <p className="text-xs font-semibold text-ink border-l-[3px] border-marker pl-2 mt-2">
@@ -159,7 +161,7 @@ export const LandingHero = () => {
 
                             {/* Live pace band, inside the rail */}
                             <figure aria-label="Pace band preview" className="mt-3 min-w-0">
-                                <div aria-live="polite" className="min-w-0">
+                                <div aria-live="polite" className="min-w-0 min-h-[124px] flex flex-col justify-center">
                                     {preview ? (
                                         <>
                                             <p className="text-xs text-pencil">
@@ -179,15 +181,15 @@ export const LandingHero = () => {
                                                 </span>{' '}
                                                 {planInfo?.type ?? 'Marathon'}.
                                             </p>
-                                            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 min-w-0">
-                                                {splits.map(s => (
+                                            <dl className="grid grid-cols-2 sm:grid-cols-4 border-y border-rule bg-paper/40 mt-3 min-w-0">
+                                                {splits.map((s, idx) => (
                                                     <div
                                                         key={s.label}
                                                         className={clsx(
-                                                            'px-2 py-2 border min-w-0',
-                                                            s.isBase
-                                                                ? 'border-ink bg-ink/[0.04]'
-                                                                : 'border-rule bg-paper/60',
+                                                            'px-2.5 py-2 min-w-0',
+                                                            idx % 2 === 1 && 'border-l border-rule',
+                                                            idx >= 2 && 'border-t sm:border-t-0 sm:border-l border-rule',
+                                                            s.isBase && 'bg-ink/[0.06]',
                                                         )}
                                                     >
                                                         <dt
@@ -199,7 +201,7 @@ export const LandingHero = () => {
                                                             {s.label}
                                                             {s.isBase ? ' ★' : ''}
                                                         </dt>
-                                                        <dd className="font-data font-bold text-sm sm:text-base text-ink tabular-nums leading-tight whitespace-nowrap">
+                                                        <dd className="font-data font-bold text-sm text-ink tabular-nums leading-tight whitespace-nowrap mt-0.5">
                                                             {formatTimeHMS(s.time)}
                                                         </dd>
                                                     </div>
@@ -226,7 +228,7 @@ export const LandingHero = () => {
                     </div>
                     <p className="text-xs text-pencil mt-3">
                         {preview
-                            ? 'Tear this off for race day — every workout in your plan carries these paces.'
+                            ? 'Tear-off pace band for race day, carried into every workout.'
                             : 'Your tear-off race-day pace band will appear here.'}
                     </p>
                 </aside>
@@ -234,11 +236,11 @@ export const LandingHero = () => {
                 {/* Catalogue — left column on desktop, below the rail on mobile */}
                 <div className="order-3 lg:order-none lg:col-start-1 lg:row-start-2 min-w-0">
                     <div id="plan-schedules" className="border-t-2 border-ink pt-4 mb-5 scroll-mt-24">
-                        <h2 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
+                        <h2 className="font-display font-semibold text-xl sm:text-2xl text-ink">
                             Choose your schedule
                         </h2>
                         <p className="text-pencil text-sm mt-1 max-w-[68ch]">
-                            Grouped by race distance. Higher mileage means faster — pick what your base supports.
+                            Grouped by race distance. Pick the volume your current base supports.
                         </p>
                     </div>
                     <PlanSelector

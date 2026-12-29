@@ -224,8 +224,9 @@ const DayCardContent = ({
                 into two tiers so title/description get full width and pace/distance
                 never truncate mid-number. */}
             <div className={clsx(
-                "relative flex items-center gap-x-2 sm:gap-x-3 gap-y-1.5 px-3 sm:px-4 py-2.5 sm:py-2 min-h-[44px]",
-                !isRest && "flex-wrap sm:flex-nowrap"
+                "relative flex items-center gap-x-2 sm:gap-x-3 gap-y-1.5 px-3 sm:px-4 py-2.5 sm:py-2 min-h-[44px] transition-colors",
+                !isRest && "flex-wrap sm:flex-nowrap",
+                expandable && "hover:bg-ink/[0.025]"
             )}>
                 {expandable ? (
                     <button
@@ -233,7 +234,7 @@ const DayCardContent = ({
                         onClick={toggleExpand}
                         aria-expanded={expanded}
                         aria-label={`${expanded ? 'Hide' : 'Show'} details for ${displayTitle} on ${new Date(displayDate).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}`}
-                        className="w-full sm:w-auto sm:flex-1 min-w-0 flex items-center gap-2 sm:gap-3 text-left self-stretch -my-2 py-2 rounded-none cursor-pointer hover:bg-ink/[0.02] transition-colors"
+                        className="w-full sm:w-auto sm:flex-1 min-w-0 flex items-center gap-2 sm:gap-3 text-left self-stretch -my-2 py-2 rounded-none cursor-pointer"
                     >
                         {rowMain}
                         <span aria-hidden="true" className={clsx("flex-none ml-auto text-pencil text-xs transition-transform duration-200", expanded && "rotate-90")}>
@@ -397,7 +398,7 @@ const DayCardContent = ({
                                     "px-2 py-1 text-xs font-bold border transition-colors",
                                     status === 'skipped'
                                         ? "bg-pencil text-paper border-pencil"
-                                        : "bg-card border-rule text-pencil hover:border-pencil"
+                                        : "bg-card border-rule text-ink hover:border-pencil"
                                 )}
                             >
                                 ✗ Skipped

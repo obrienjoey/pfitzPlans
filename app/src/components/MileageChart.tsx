@@ -147,7 +147,7 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
                                 <span style={{ width: `${data.volume ? (data.quality / data.volume) * 100 : 0}%`, background: 'repeating-linear-gradient(45deg, rgb(var(--ink)) 0 3px, transparent 3px 6px)' }} />
                             </span>
                         </span>
-                        <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-pencil">
+                        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-pencil">
                             {data.isCurrentWeek && (
                                 <>
                                     <span className="font-bold text-marker">This week</span>
@@ -159,18 +159,20 @@ export const MileageChart = ({ weeks, units, actualVolumes }: MileageChartProps)
                             {data.actual != null && data.actual > 0 && (
                                 <span className="border-l border-rule pl-2 font-bold text-ink" data-logged-marker={`W${data.weekNumber}`}>{data.actual} logged</span>
                             )}
+                            {isPeak && (
+                                <span className="border-l border-rule pl-2 italic font-bold text-marker whitespace-nowrap">← peak!</span>
+                            )}
+                            {flags.length > 0 && (
+                                <span className="border-l border-rule pl-2 font-semibold text-ink whitespace-nowrap">{flags.join(', ')}</span>
+                            )}
                         </span>
                     </span>
-                    <span className="flex-none text-right w-[124px]">
-                        <span className="font-data font-bold text-base text-ink whitespace-nowrap">
+                    <span className="flex-none text-right w-[88px] sm:w-[108px]">
+                        <span className="font-data font-bold text-base text-ink whitespace-nowrap tabular-nums">
                             {Math.round(data.volume)}<span className="text-xs text-pencil font-normal"> {units}</span>
                         </span>
-                        <span className="block font-data text-xs leading-tight font-bold text-pencil">
-                            <span className="whitespace-nowrap">{deltaLabel}</span>
-                            {isPeak && <span className="ml-1.5 italic font-bold text-marker whitespace-nowrap">← peak!</span>}
-                            {flags.length > 0 && (
-                                <span className="ml-1.5 border-l border-rule pl-1.5 whitespace-nowrap">{flags.join(', ')}</span>
-                            )}
+                        <span className="block font-data text-xs leading-tight font-bold text-pencil whitespace-nowrap tabular-nums">
+                            {deltaLabel}
                         </span>
                     </span>
                 </button>

@@ -98,7 +98,6 @@ export const PlanViewer = () => {
     const [error, setError] = useState<string | null>(null);
     const [confirmingReset, setConfirmingReset] = useState(false);
     const [linkCopied, setLinkCopied] = useState(false);
-    const [currentWeekVisible, setCurrentWeekVisible] = useState(false);
     // Collapsed weeks (P0 fold-in): null = default (current week open, or week
     // 01 before the plan starts); a Set once the runner toggles any week.
     const [openWeeks, setOpenWeeks] = useState<Set<number> | null>(null);
@@ -216,26 +215,6 @@ export const PlanViewer = () => {
         });
     };
 
-    // The "Current week" FAB only earns its overlay when that week is off-screen;
-    // hide it while the week is visible so it never covers row controls.
-    useEffect(() => {
-        if (currentWeekIndex < 0) {
-            setCurrentWeekVisible(false);
-            return;
-        }
-        const el = document.getElementById(`week-card-${currentWeekIndex}`);
-        if (!el || typeof IntersectionObserver === 'undefined') {
-            setCurrentWeekVisible(false);
-            return;
-        }
-        const observer = new IntersectionObserver(
-            ([entry]) => setCurrentWeekVisible(entry.isIntersecting),
-            { rootMargin: '-80px 0px 0px 0px' },
-        );
-        observer.observe(el);
-        return () => observer.disconnect();
-    }, [currentWeekIndex, validSchedule]);
-
     // Logged mileage per week from the completion toggles. Future weeks are
     // null (nothing to log yet) so charts/cards render planned-only.
     const actualVolumes = useMemo(() => {
@@ -304,7 +283,15 @@ export const PlanViewer = () => {
 
     const jumpToToday = () => {
         if (currentWeekIndex >= 0) {
-            document.getElementById(`week-card-${currentWeekIndex}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setOpenWeeks((prev) => {
+                if (prev == null) return prev;
+                const next = new Set(prev);
+                next.add(currentWeekIndex);
+                return next;
+            });
+            requestAnimationFrame(() => {
+                document.getElementById(`week-card-${currentWeekIndex}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
         }
     };
 
@@ -393,17 +380,29 @@ export const PlanViewer = () => {
                     today and this week are the content; pace/volume reference
                     sits below them, collapsed to a pace strip in the bib. */}
                 {validSchedule.weeks.length > 1 && (
-                    <div className="flex items-center justify-between gap-2 print:hidden">
+                    <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
                         <h2 className="font-display font-semibold text-xl text-ink">
                             Training schedule
                         </h2>
-                        <button
-                            type="button"
-                            onClick={toggleAllWeeks}
-                            className="text-xs font-semibold text-pencil hover:text-ink underline underline-offset-4 min-h-[36px] px-1 transition-colors"
-                        >
-                            {allWeeksOpen ? 'Collapse other weeks' : 'Expand all weeks'}
-                        </button>
+                        <div className="flex items-center gap-3">
+                            {currentWeekIndex !== -1 && (
+                                <button
+                                    type="button"
+                                    onClick={jumpToToday}
+                                    className="text-xs font-semibold text-marker hover:text-ink underline underline-offset-4 min-h-[36px] px-1 transition-colors"
+                                    aria-label="Jump to current week"
+                                >
+                                    Current week ↓
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={toggleAllWeeks}
+                                className="text-xs font-semibold text-pencil hover:text-ink underline underline-offset-4 min-h-[36px] px-1 transition-colors"
+                            >
+                                {allWeeksOpen ? 'Collapse other weeks' : 'Expand all weeks'}
+                            </button>
+                        </div>
                     </div>
                 )}
                 <div className="space-y-3">
@@ -467,19 +466,6 @@ export const PlanViewer = () => {
                     </div>
                 ) : null}
             </DragOverlay>
-
-            {currentWeekIndex !== -1 && !currentWeekVisible && (
-                <button
-                    onClick={jumpToToday}
-                    className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 bg-ink hover:bg-ink/90 active:bg-ink/80 text-paper font-data font-bold text-xs sm:text-sm rounded-none shadow-lg transition-colors print:hidden"
-                    aria-label="Jump to current week"
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4" aria-hidden="true">
-                        <path fillRule="evenodd" d="M6.75 2.25A.75.75 0 017.5 3v1.5h9V3A.75.75 0 0118 3v1.5h.75a3 3 0 013 3v11.25a3 3 0 01-3 3H5.25a3 3 0 01-3-3V7.5a3 3 0 013-3H6V3a.75.75 0 01.75-.75zm-3.75 8.25v9a1.5 1.5 0 001.5 1.5h15a1.5 1.5 0 001.5-1.5v-9h-18z" clipRule="evenodd" />
-                    </svg>
-                    <span>Current week</span>
-                </button>
-            )}
         </DndContext>
     );
 };

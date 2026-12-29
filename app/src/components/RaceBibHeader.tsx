@@ -80,16 +80,16 @@ export const RaceBibHeader = ({
             : 'No workout today'
         : cleanPlanTitle(workout.title);
     const todaySub = daysToRace < 0 ? (
-        <>Plan complete — nice work getting to the start line.</>
+        <span>Plan complete. Nice work getting to the start line.</span>
     ) : ctx.weekIndex >= 0 ? (
         <>
-            <span>Week {ctx.currentWeekNumber} of {schedule.weeks.length}</span>
-            <span className="ml-2 border-l border-rule pl-2">{ctx.elapsedPct}% of the plan done</span>
+            <span className="whitespace-nowrap">Week {ctx.currentWeekNumber} of {schedule.weeks.length}</span>
+            <span className="border-l border-rule pl-2 whitespace-nowrap">{ctx.elapsedPct}% of the plan done</span>
         </>
     ) : (
         <>
-            <span>Starts {format(schedule.startDate, 'EEE, MMM d')}</span>
-            <span className="ml-2 border-l border-rule pl-2">{schedule.weeks.length} weeks</span>
+            <span className="whitespace-nowrap">Starts {format(schedule.startDate, 'EEE, MMM d')}</span>
+            <span className="border-l border-rule pl-2 whitespace-nowrap">{schedule.weeks.length} weeks</span>
         </>
     );
 
@@ -107,45 +107,49 @@ export const RaceBibHeader = ({
     return (
         <section aria-label="Race countdown" className="bg-card border border-rule shadow-sm overflow-hidden">
             <div className="h-1.5 bg-marker" aria-hidden="true" />
-            <div className="px-4 sm:px-8 py-5 sm:py-6 grid gap-5 sm:grid-cols-[auto_1fr_auto] sm:items-end">
+            <div className="px-4 sm:px-8 py-5 sm:py-6 grid gap-5 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-start">
                 <div className="min-w-0">
                     <p className="text-xs font-bold text-pencil">{eyebrow}</p>
-                    <p className="font-display font-bold leading-none tabular-nums text-ink text-7xl sm:text-8xl" aria-label={`${daysToRace < 0 ? 'Race finished' : `${daysToRace} days to race`}`}>
+                    <p className="font-display font-bold leading-none tabular-nums text-ink text-7xl sm:text-8xl mt-1" aria-label={`${daysToRace < 0 ? 'Race finished' : `${daysToRace} days to race`}`}>
                         <span aria-hidden="true">{daysToRace < 0 ? '—' : daysToRace}</span>
                     </p>
-                    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-pencil">
-                        <span className="font-data tabular-nums">{format(schedule.raceDate, 'EEEE, MMMM d, yyyy')}</span>
-                        <span className="border-l border-rule pl-3" data-testid="today-plan-name">{planName}</span>
+                    <p className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-pencil">
+                        <span className="font-data tabular-nums whitespace-nowrap">{format(schedule.raceDate, 'EEEE, MMMM d, yyyy')}</span>
+                        <span className="border-l border-rule pl-2.5" data-testid="today-plan-name">{planName}</span>
                     </p>
                 </div>
 
-                <div className="min-w-0 sm:border-l sm:border-rule sm:pl-6">
+                <div className="min-w-0 md:border-l md:border-rule md:pl-6">
                     <p className="text-xs font-bold text-marker">
                         Today · {format(new Date(), 'EEEE, MMM d')}
                     </p>
                     <p className="font-display font-semibold text-3xl sm:text-4xl text-ink leading-tight mt-1">{todayLabel}</p>
                     {workout?.description && !isRest && (
                         <p className="text-sm text-pencil mt-1.5 max-w-[55ch] leading-relaxed">
-                            {isDone ? 'Logged as completed — the week sheet below shows the strike-through.' : formatPlanLabel(workout.description, units)}
+                            {isDone ? 'Logged as completed. The week sheet below shows the strike-through.' : formatPlanLabel(workout.description, units)}
                         </p>
                     )}
                     {(todayDistance || todayPace || (zone && !isRest)) && (
-                        <div className="flex flex-wrap gap-2 mt-3">
-                            {todayDistance && <span className="font-data font-bold text-sm border border-rule bg-paper px-3 py-1.5">{todayDistance}</span>}
-                            {todayPace && <span className="font-data font-bold text-sm border border-rule bg-paper px-3 py-1.5 whitespace-nowrap">{todayPace}</span>}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-3 text-sm">
+                            {todayDistance && <span className="font-data font-bold text-ink tabular-nums whitespace-nowrap">{todayDistance}</span>}
+                            {todayPace && (
+                                <span className={clsx('font-data font-bold text-ink tabular-nums whitespace-nowrap', todayDistance && 'border-l border-rule pl-3')}>
+                                    {todayPace}
+                                </span>
+                            )}
                             {zone && !isRest && (
-                                <span className="text-xs font-bold border border-rule px-3 py-2 flex items-center gap-1.5">
+                                <span className={clsx('text-xs font-bold text-ink flex items-center gap-1.5 whitespace-nowrap', (todayDistance || todayPace) && 'border-l border-rule pl-3')}>
                                     <span className="h-2 w-2 rounded-full flex-none" style={{ backgroundColor: zoneColor(zone) ?? 'var(--ink)' }} aria-hidden="true" />
                                     {zone}
                                 </span>
                             )}
                         </div>
                     )}
-                    <p className="text-xs text-pencil mt-2">{todaySub}</p>
+                    <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-pencil">{todaySub}</p>
                 </div>
 
                 {daysToRace >= 0 && (
-                    <div className="flex sm:flex-col gap-2">
+                    <div className="flex md:flex-col gap-2 md:self-center shrink-0">
                         {canLog && (
                             <button
                                 type="button"
@@ -153,7 +157,7 @@ export const RaceBibHeader = ({
                                 aria-pressed={isDone}
                                 aria-label={isDone ? 'Undo today’s completion' : `Mark today's workout (${todayLabel}) done`}
                                 className={clsx(
-                                    'px-4 py-2.5 text-sm font-bold min-h-[44px] border transition-colors',
+                                    'px-4 py-2.5 text-sm font-bold min-h-[44px] border transition-colors whitespace-nowrap',
                                     isDone ? 'bg-ink text-paper border-ink' : 'bg-ink text-paper border-ink hover:bg-ink/90',
                                 )}
                             >
@@ -163,7 +167,7 @@ export const RaceBibHeader = ({
                         <button
                             type="button"
                             onClick={jumpToWeek}
-                            className="px-4 py-2.5 text-sm font-bold min-h-[44px] border border-ink hover:bg-ink/[0.03] transition-colors"
+                            className="px-4 py-2.5 text-sm font-bold min-h-[44px] border border-ink hover:bg-ink/[0.03] transition-colors whitespace-nowrap"
                         >
                             {ctx.weekIndex >= 0 ? 'Open this week ↓' : 'See week 01 ↓'}
                         </button>

@@ -196,30 +196,32 @@ export const PaceChart = ({
                             className="border border-marker/40 bg-marker/5 px-3 py-2 text-xs text-ink"
                         >
                             {frrWarning === 'low'
-                                ? 'Recent result is faster than the Faster Road Racing table — paces are clamped to the fastest row and may be conservative.'
-                                : 'Recent result is slower than the Faster Road Racing table — paces are clamped to the slowest row and may be optimistic.'}
+                                ? 'Recent result is faster than the Faster Road Racing table. Paces are clamped to the fastest row and may be conservative.'
+                                : 'Recent result is slower than the Faster Road Racing table. Paces are clamped to the slowest row and may be optimistic.'}
                         </div>
                     )}
 
                     {/* ── Race Equivalents ── */}
                     {racePaces.length > 0 && (
                         <div>
-                            <div className="text-xs font-semibold text-pencil mb-2.5">
+                            <div className="text-xs font-semibold text-pencil mb-2">
                                 Race paces
                             </div>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                                {racePaces.map(({ label, paceKm, time, isGoal }) => (
+                            <div className="grid grid-cols-2 md:grid-cols-4 border border-rule bg-paper/40">
+                                {racePaces.map(({ label, paceKm, time, isGoal }, idx) => (
                                     <div
                                         key={label}
                                         className={clsx(
-                                            "border p-3 flex flex-col gap-1 transition-colors",
-                                            isGoal ? "bg-ink/[0.04] border-ink" : "bg-card border-rule"
+                                            'p-3 flex flex-col gap-0.5 transition-colors',
+                                            idx % 2 === 1 && 'border-l border-rule',
+                                            idx >= 2 && 'border-t md:border-t-0 md:border-l border-rule',
+                                            isGoal ? 'bg-ink/[0.06]' : 'bg-transparent'
                                         )}
                                     >
-                                        <span className={clsx("text-xs font-bold", isGoal ? "text-ink" : "text-pencil")}>
-                                            {label} {isGoal && "★"}
+                                        <span className={clsx('text-xs font-bold', isGoal ? 'text-ink' : 'text-pencil')}>
+                                            {label} {isGoal && '★'}
                                         </span>
-                                        <span className="font-data font-bold text-lg text-ink">
+                                        <span className="font-data font-bold text-sm text-ink">
                                             {formatRacePace(paceKm)}
                                         </span>
                                         <span className="text-xs text-pencil font-data">
@@ -263,7 +265,7 @@ export const PaceChart = ({
                                             </div>
                                             {purpose && <p className="hidden sm:block text-xs text-pencil mt-1 max-w-[68ch]">{purpose}</p>}
                                         </div>
-                                        <div className="font-data font-bold text-base text-ink whitespace-nowrap shrink-0 sm:text-right mt-1.5 sm:mt-0">
+                                        <div className="font-data font-bold text-sm text-ink whitespace-nowrap shrink-0 sm:text-right mt-1.5 sm:mt-0">
                                             {zone === 'Recovery' ? `> ${formatRange({ min: range.min, max: range.min })}` : formatRange(range)}
                                         </div>
                                     </div>
@@ -273,7 +275,7 @@ export const PaceChart = ({
                         {/* Axis for the ladder bars: length encodes relative speed, not a share of anything. */}
                         <div className="flex items-baseline justify-between gap-3 text-xs text-pencil mt-1.5" aria-hidden="true">
                             <span>Fastest</span>
-                            <span className="text-center">Bar length shows relative speed — longer is faster</span>
+                            <span className="text-center">Bar length shows relative speed (longer is faster)</span>
                             <span>Slowest</span>
                         </div>
                     </div>
@@ -281,12 +283,21 @@ export const PaceChart = ({
                     {/* ── Track Split Calculator ── */}
                     {trackIntervals.length > 0 && (
                         <div>
-                            <div className="text-xs font-semibold text-pencil mb-2.5">
+                            <div className="text-xs font-semibold text-pencil mb-2">
                                 Track splits at VO2 max pace
                             </div>
-                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                                {trackIntervals.map(t => (
-                                    <div key={t.distance} className="bg-paper/50 border border-rule p-2.5 text-center">
+                            <div className="grid grid-cols-2 sm:grid-cols-5 border border-rule bg-paper/40">
+                                {trackIntervals.map((t, idx) => (
+                                    <div
+                                        key={t.distance}
+                                        className={clsx(
+                                            'p-2.5 text-center',
+                                            idx % 2 === 1 && 'border-l border-rule',
+                                            idx >= 2 && 'border-t sm:border-t-0 border-rule',
+                                            idx === trackIntervals.length - 1 && trackIntervals.length % 2 === 1 && 'col-span-2 sm:col-span-1',
+                                            idx > 0 && 'sm:border-l sm:border-rule',
+                                        )}
+                                    >
                                         <div className="text-xs text-pencil font-bold">{t.distance}</div>
                                         <div className="font-data tabular-nums text-sm font-bold text-ink mt-0.5">{t.time}</div>
                                     </div>

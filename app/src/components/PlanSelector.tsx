@@ -85,20 +85,28 @@ export const PlanSelector = ({ selectedId, onSelect, baseMi: controlledBase, onB
                         Your current weekly mileage
                     </p>
                     <p className="text-xs text-pencil mt-0.5">
-                        Optional — plans that start at or below your base are marked “Fits your base”.
+                        Optional. Plans that start at or below your base are marked “Fits your base”.
                     </p>
-                    <div role="group" aria-labelledby="plan-base-label" className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">
-                        {BASE_OPTIONS.map(({ miLabel, kmLabel, value }) => (
+                    <div
+                        role="group"
+                        aria-labelledby="plan-base-label"
+                        className="grid grid-cols-2 sm:grid-cols-3 border border-rule bg-paper mt-3"
+                    >
+                        {BASE_OPTIONS.map(({ miLabel, kmLabel, value }, idx) => (
                             <button
                                 key={value}
                                 type="button"
                                 aria-pressed={baseMi === value}
                                 onClick={() => setBaseMi(baseMi === value ? null : value)}
                                 className={clsx(
-                                    'px-3 py-2 min-h-[44px] text-xs font-bold border transition-colors whitespace-nowrap',
+                                    'px-3 py-2 min-h-[44px] text-xs font-semibold transition-colors whitespace-nowrap',
+                                    idx % 2 === 1 && 'border-l border-rule',
+                                    idx >= 2 && 'border-t border-rule',
+                                    idx % 3 === 0 ? 'sm:border-l-0' : 'sm:border-l sm:border-rule',
+                                    idx < 3 ? 'sm:border-t-0' : 'sm:border-t sm:border-rule',
                                     baseMi === value
-                                        ? 'bg-ink text-paper border-ink'
-                                        : 'bg-paper text-pencil border-rule hover:border-pencil hover:text-ink'
+                                        ? 'bg-ink text-paper font-bold'
+                                        : 'bg-paper text-pencil hover:bg-ink/[0.04] hover:text-ink'
                                 )}
                             >
                                 {units === 'km' ? kmLabel : miLabel}
@@ -110,7 +118,7 @@ export const PlanSelector = ({ selectedId, onSelect, baseMi: controlledBase, onB
 
             {sortedEntries.map(([type, plans]) => (
                 <section key={type} className="space-y-2">
-                    <h3 className="font-display font-semibold text-2xl text-ink">{type}</h3>
+                    <h3 className="font-display font-semibold text-xl text-ink">{type}</h3>
                     <div className="border border-rule bg-card divide-y divide-rule">
                         {plans.map(plan => {
                             const isSelected = selectedId === plan.id;
