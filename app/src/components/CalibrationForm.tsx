@@ -196,7 +196,7 @@ export const CalibrationForm = ({
                     />
                     {dateSuggestion && !(dateValue !== undefined ? dateValue : raceDate) && (
                         <p className="text-xs text-pencil mt-1">
-                            No date yet — Build uses{' '}
+                            No date yet. Build uses{' '}
                             <button
                                 type="button"
                                 className="underline underline-offset-2 text-ink font-semibold"

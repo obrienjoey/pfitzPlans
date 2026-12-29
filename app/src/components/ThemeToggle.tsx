@@ -58,7 +58,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
                         )}
                     >
                         {ICONS[mode]}
-                        <span className="hidden min-[480px]:inline">{label}</span>
+                        <span className="hidden lg:inline">{label}</span>
                     </button>
                 );
             })}

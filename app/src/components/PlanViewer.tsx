@@ -1,12 +1,10 @@
 import { useEffect, useState, useMemo } from 'react';
-import { usePlanStore } from '../store/usePlanStore';
+import { usePlanStore, selectValidSchedule, selectWeeklyLoggedVolumes } from '../store/usePlanStore';
 import { fetchPlan } from '../lib/parser';
-import { calculateSchedule, calculateWeeklyVolume } from '../lib/calculator';
-import { scheduleMatchesValid } from '../lib/scheduleGuard';
+import { calculateWeeklyVolume } from '../lib/calculator';
 import { format } from 'date-fns';
 import type { Plan, RenderedWeek } from '../types';
 import { calculateTrainingPaces, isQualityWorkout, parseTimeString } from '../lib/paceCalculator';
-import { completedVolumeForWeek } from '../lib/actualLog';
 import { WeekCard } from './WeekCard';
 import { PaceChart } from './PaceChart';
 import { MileageChart } from './MileageChart';
@@ -89,8 +87,17 @@ const parseWorkoutId = (id: string) => {
 };
 
 export const PlanViewer = () => {
+    const selectedPlanId = usePlanStore((s) => s.selectedPlanId);
+    const raceDate = usePlanStore((s) => s.raceDate);
+    const validSchedule = usePlanStore(selectValidSchedule);
+    const syncSchedule = usePlanStore((s) => s.syncSchedule);
+    const moveWorkout = usePlanStore((s) => s.moveWorkout);
+    const raceInput = usePlanStore((s) => s.raceInput);
+    const units = usePlanStore((s) => s.units);
+    const availablePlans = usePlanStore((s) => s.availablePlans);
+    const workoutLogs = usePlanStore((s) => s.workoutLogs);
+    const setRaceDate = usePlanStore((s) => s.setRaceDate);
 
-    const { selectedPlanId, raceDate, currentSchedule, setSchedule, moveWorkout, raceInput, units, availablePlans, workoutLogs, setRaceDate } = usePlanStore();
     const [plan, setPlan] = useState<Plan | null>(null);
     const [activeId, setActiveId] = useState<string | null>(null);
     const [overId, setOverId] = useState<string | null>(null);
@@ -98,7 +105,6 @@ export const PlanViewer = () => {
     const [error, setError] = useState<string | null>(null);
     const [confirmingReset, setConfirmingReset] = useState(false);
     const [linkCopied, setLinkCopied] = useState(false);
-    const [currentWeekVisible, setCurrentWeekVisible] = useState(false);
     // Collapsed weeks (P0 fold-in): null = default (current week open, or week
     // 01 before the plan starts); a Set once the runner toggles any week.
     const [openWeeks, setOpenWeeks] = useState<Set<number> | null>(null);
@@ -106,13 +112,6 @@ export const PlanViewer = () => {
     const planInfo = useMemo(() => {
         return availablePlans.find(p => p.id === selectedPlanId);
     }, [availablePlans, selectedPlanId]);
-
-    // Derived valid schedule: returns currentSchedule iff its fingerprint matches
-    // selectedPlanId and raceDate by value. Immediately null when config changes,
-    // preventing any 1-frame render flash of a mismatched schedule.
-    const validSchedule = useMemo(() => {
-        return scheduleMatchesValid(currentSchedule, selectedPlanId, raceDate) ? currentSchedule : null;
-    }, [currentSchedule, selectedPlanId, raceDate]);
 
     // Sensors for better UX (especially avoiding conflict with scrolling)
     const sensors = useSensors(
@@ -163,20 +162,13 @@ export const PlanViewer = () => {
     const paces = data?.paces;
     const equivalents = data?.equivalents;
 
-    // Calculate canonical schedule when inputs change — but only when the currently stored
-    // schedule is NOT valid for reuse. Guard-based TRUST (issue #14): a persisted schedule
-    // whose fingerprint matches the current configuration (same plan, same race date) is kept
-    // as-is, preserving any reordered workouts across reloads. A mismatch or absence is a
-    // deliberate fresh start: regenerate canonical (which resets reorders).
+    // Synchronize the store's Schedule whenever the loaded Plan or Race Date
+    // changes; the store preserves any valid persisted reorder internally.
     useEffect(() => {
         if (plan && raceDate) {
-            if (validSchedule) {
-                return;
-            }
-            const canonical = calculateSchedule(plan, raceDate);
-            setSchedule(canonical);
+            syncSchedule(plan);
         }
-    }, [plan, raceDate, validSchedule, setSchedule]);
+    }, [plan, raceDate, syncSchedule]);
 
     const currentWeekIndex = useMemo(() => {
         if (!validSchedule) return -1;
@@ -198,6 +190,15 @@ export const PlanViewer = () => {
     }, [scheduleKey]);
 
     const effectiveOpenWeeks = openWeeks ?? new Set([currentWeekIndex >= 0 ? currentWeekIndex : 0]);
+    const allWeeksOpen = validSchedule != null && validSchedule.weeks.length > 0 && effectiveOpenWeeks.size >= validSchedule.weeks.length;
+    const toggleAllWeeks = () => {
+        if (!validSchedule) return;
+        if (allWeeksOpen) {
+            setOpenWeeks(new Set([currentWeekIndex >= 0 ? currentWeekIndex : 0]));
+        } else {
+            setOpenWeeks(new Set(validSchedule.weeks.map((_, i) => i)));
+        }
+    };
     const toggleWeek = (idx: number) => {
         setOpenWeeks((prev) => {
             const next = new Set(prev ?? effectiveOpenWeeks);
@@ -207,37 +208,13 @@ export const PlanViewer = () => {
         });
     };
 
-    // The "Current week" FAB only earns its overlay when that week is off-screen;
-    // hide it while the week is visible so it never covers row controls.
-    useEffect(() => {
-        if (currentWeekIndex < 0) {
-            setCurrentWeekVisible(false);
-            return;
-        }
-        const el = document.getElementById(`week-card-${currentWeekIndex}`);
-        if (!el || typeof IntersectionObserver === 'undefined') {
-            setCurrentWeekVisible(false);
-            return;
-        }
-        const observer = new IntersectionObserver(
-            ([entry]) => setCurrentWeekVisible(entry.isIntersecting),
-            { rootMargin: '-80px 0px 0px 0px' },
-        );
-        observer.observe(el);
-        return () => observer.disconnect();
-    }, [currentWeekIndex, validSchedule]);
-
     // Logged mileage per week from the completion toggles. Future weeks are
     // null (nothing to log yet) so charts/cards render planned-only.
-    const actualVolumes = useMemo(() => {
-        if (!validSchedule) return [];
-        const today = new Date();
-        return validSchedule.weeks.map((week, idx) =>
-            new Date(week.weekStart) <= today
-                ? completedVolumeForWeek(week, idx, selectedPlanId, workoutLogs, units)
-                : null
-        );
-    }, [validSchedule, selectedPlanId, workoutLogs, units]);
+    const actualVolumes = useMemo(
+        () => selectWeeklyLoggedVolumes(usePlanStore.getState()),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [validSchedule, workoutLogs, units]
+    );
 
     const handleDragStart = (event: DragStartEvent) => {
         setActiveId(event.active.id as string);
@@ -295,7 +272,15 @@ export const PlanViewer = () => {
 
     const jumpToToday = () => {
         if (currentWeekIndex >= 0) {
-            document.getElementById(`week-card-${currentWeekIndex}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setOpenWeeks((prev) => {
+                if (prev == null) return prev;
+                const next = new Set(prev);
+                next.add(currentWeekIndex);
+                return next;
+            });
+            requestAnimationFrame(() => {
+                document.getElementById(`week-card-${currentWeekIndex}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
         }
     };
 
@@ -350,6 +335,7 @@ export const PlanViewer = () => {
                     planType={plan?.type || planInfo?.type || 'Marathon'}
                     units={units}
                     peakVolume={peakVolume}
+                    paces={paces}
                 >
                     <div className="flex flex-wrap items-center gap-x-1">
                         {confirmingReset ? (
@@ -378,19 +364,36 @@ export const PlanViewer = () => {
                     </div>
                 </RaceBibHeader>
 
-                <PaceChart
-                    paces={paces || undefined}
-                    equivalents={equivalents || undefined}
-                    units={units}
-                    raceInput={raceInput}
-                    planType={plan?.type || 'Marathon'}
-                />
-
-                <MileageChart weeks={validSchedule.weeks} units={units} actualVolumes={actualVolumes} />
-
                 {/* Current week open, the rest collapsed to one-line summaries.
-                    Pace/volume reference sits above the weeks (variant C) so
-                    the schedule itself stays one scroll of ruled sheets. */}
+                    The weeks now follow the bib immediately (variant A fold-in):
+                    today and this week are the content; pace/volume reference
+                    sits below them, collapsed to a pace strip in the bib. */}
+                {validSchedule.weeks.length > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+                        <h2 className="font-display font-semibold text-xl text-ink">
+                            Training schedule
+                        </h2>
+                        <div className="flex items-center gap-3">
+                            {currentWeekIndex !== -1 && (
+                                <button
+                                    type="button"
+                                    onClick={jumpToToday}
+                                    className="text-xs font-semibold text-marker hover:text-ink underline underline-offset-4 min-h-[36px] px-1 transition-colors"
+                                    aria-label="Jump to current week"
+                                >
+                                    Current week ↓
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={toggleAllWeeks}
+                                className="text-xs font-semibold text-pencil hover:text-ink underline underline-offset-4 min-h-[36px] px-1 transition-colors"
+                            >
+                                {allWeeksOpen ? 'Collapse other weeks' : 'Expand all weeks'}
+                            </button>
+                        </div>
+                    </div>
+                )}
                 <div className="space-y-3">
                     {validSchedule.weeks.map((week, idx) =>
                         effectiveOpenWeeks.has(idx) ? (
@@ -415,6 +418,20 @@ export const PlanViewer = () => {
                         ),
                     )}
                 </div>
+
+                {/* Reference material below the weeks: volume progression,
+                    then the full pace ladder (collapsed — the bib carries a
+                    compact pace strip for the common glance). */}
+                <MileageChart weeks={validSchedule.weeks} units={units} actualVolumes={actualVolumes} />
+
+                <PaceChart
+                    paces={paces || undefined}
+                    equivalents={equivalents || undefined}
+                    units={units}
+                    raceInput={raceInput}
+                    planType={plan?.type || 'Marathon'}
+                    defaultOpen={false}
+                />
             </div>
 
             <DragOverlay>
@@ -424,7 +441,7 @@ export const PlanViewer = () => {
                         style={{ width: 'min(90vw, 56rem)' }}
                     >
                         <div className="relative">
-                            <span className="absolute -top-3 left-4 z-20 px-2.5 py-0.5 bg-ink text-paper text-[11px] font-bold shadow" aria-hidden="true">
+                            <span className="absolute -top-3 left-4 z-20 px-2.5 py-0.5 bg-ink text-paper text-xs font-bold shadow" aria-hidden="true">
                                 Reordering
                             </span>
                             <DayCard
@@ -438,19 +455,6 @@ export const PlanViewer = () => {
                     </div>
                 ) : null}
             </DragOverlay>
-
-            {currentWeekIndex !== -1 && !currentWeekVisible && (
-                <button
-                    onClick={jumpToToday}
-                    className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-40 flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-data font-bold text-xs sm:text-sm rounded-none shadow-lg transition-colors print:hidden"
-                    aria-label="Jump to current week"
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4" aria-hidden="true">
-                        <path fillRule="evenodd" d="M6.75 2.25A.75.75 0 017.5 3v1.5h9V3A.75.75 0 0118 3v1.5h.75a3 3 0 013 3v11.25a3 3 0 01-3 3H5.25a3 3 0 01-3-3V7.5a3 3 0 013-3H6V3a.75.75 0 01.75-.75zm-3.75 8.25v9a1.5 1.5 0 001.5 1.5h15a1.5 1.5 0 001.5-1.5v-9h-18z" clipRule="evenodd" />
-                    </svg>
-                    <span>Current week</span>
-                </button>
-            )}
         </DndContext>
     );
 };

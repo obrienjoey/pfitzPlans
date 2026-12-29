@@ -1,10 +1,7 @@
 import { format, addDays } from 'date-fns';
 import type { RenderedPlan } from '../types';
-import { formatPlanLabel, formatPaceRange } from './formatters';
+import { formatPlanLabel, formatZonePace, isRestWorkout } from './formatters';
 import { getPaceZone, type TrainingPaces } from './paceCalculator';
-
-const isRestWorkout = (title: string, tags?: string[]): boolean =>
-    tags?.includes('Rest') === true || title.toLowerCase().includes('rest');
 
 /** RFC 5545 text escaping for SUMMARY/DESCRIPTION values. */
 const escapeText = (value: string): string =>
@@ -53,17 +50,16 @@ export const buildCalendarFile = (
 
     schedule.weeks.forEach((week, weekIndex) => {
         week.workouts.forEach((workout, dayIndex) => {
-            if (isRestWorkout(workout.title, workout.tags)) return;
+            if (isRestWorkout(workout)) return;
             const start = format(workout.date, 'yyyyMMdd');
             const end = format(addDays(workout.date, 1), 'yyyyMMdd');
             const summary = escapeText(workout.title);
             const zone = getPaceZone(workout.title, workout.tags, workout.zone);
-            const paceRange = paces && zone ? paces[zone] : null;
-            const paceText = paceRange
-                ? zone === 'Recovery'
-                    ? `Pace: slower than ${formatPaceRange({ min: paceRange.min, max: paceRange.min }, units, false)} /${units}`
-                    : `Pace: ${formatPaceRange(paceRange, units, false)} /${units}`
-                : null;
+            const formattedPace = formatZonePace(paces, zone, units, {
+                includeUnit: true,
+                recoveryStyle: 'words',
+            });
+            const paceText = formattedPace ? `Pace: ${formattedPace}` : null;
             const descriptionParts = [
                 workout.description ? formatPlanLabel(workout.description, units) : null,
                 paceText,

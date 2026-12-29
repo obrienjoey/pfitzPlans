@@ -8,8 +8,7 @@ import {
     type TrainingPaces,
     type EquivalentTimes,
 } from '../lib/paceCalculator';
-import { KM_PER_MILE } from '../lib/constants';
-import { zoneColor } from '../lib/zoneColors';
+import { formatPaceRange, formatZonePace, zoneColor } from '../lib/formatters';
 import type { RaceInputState } from '../store/usePlanStore';
 import clsx from 'clsx';
 
@@ -19,6 +18,8 @@ export interface PaceChartProps {
     units: 'mi' | 'km';
     raceInput: RaceInputState | null;
     planType: string;
+    /** Start collapsed when the chart is reference material below the weeks. */
+    defaultOpen?: boolean;
 }
 
 /**
@@ -41,6 +42,13 @@ export const ZONE_LADDER_ORDER = [
     'Recovery',
 ] as const;
 
+const zonePurpose = (zone: string, units: 'mi' | 'km'): string => {
+    if (zone === 'Lactate Threshold') {
+        const range = units === 'km' ? '6–11 km' : '4–7 mi';
+        return `15K–Half Marathon pace tempo (${range}). Shifts lactate threshold to sustain faster paces longer.`;
+    }
+    return ZONE_DETAILS[zone]?.purpose ?? '';
+};
 const ZONE_DETAILS: Record<string, { hr: string; purpose: string }> = {
     'VO2 Max': {
         hr: '93–95% HRmax',
@@ -73,9 +81,10 @@ export const PaceChart = ({
     equivalents,
     units,
     raceInput,
-    planType
+    planType,
+    defaultOpen = true
 }: PaceChartProps) => {
-    const [isOpen, setIsOpen] = useState(true);
+    const [isOpen, setIsOpen] = useState(defaultOpen);
 
     const frrWarning = useMemo(() => {
         if (planType === 'Marathon' || !raceInput) return null;
@@ -92,18 +101,6 @@ export const PaceChart = ({
     if (!paces) return null;
 
     const isFRRPlan = planType !== 'Marathon';
-    const KM_TO_MILE = KM_PER_MILE;
-
-    const formatRange = (range: { min: number; max: number }) => {
-        if (units === 'km') {
-            if (range.min === range.max) return `${formatTime(range.min)} /km`;
-            return `${formatTime(range.min)} – ${formatTime(range.max)} /km`;
-        }
-        const minMile = range.min * KM_TO_MILE;
-        const maxMile = range.max * KM_TO_MILE;
-        if (range.min === range.max) return `${formatTime(minMile)} /mi`;
-        return `${formatTime(minMile)} – ${formatTime(maxMile)} /mi`;
-    };
 
     const racePaces = equivalents
         ? [
@@ -114,10 +111,8 @@ export const PaceChart = ({
           ]
         : [];
 
-    const formatRacePace = (paceKm: number) => {
-        const pace = units === 'km' ? paceKm : paceKm * KM_TO_MILE;
-        return `${formatTime(pace)} /${units}`;
-    };
+    const formatRacePace = (paceKm: number) =>
+        formatPaceRange({ min: paceKm, max: paceKm }, units, true);
 
     // Calculate full track interval table for VO2 Max.
     // When the zone is a single pace (min == max), show one value, not "1:44–1:44".
@@ -186,33 +181,35 @@ export const PaceChart = ({
                             className="border border-marker/40 bg-marker/5 px-3 py-2 text-xs text-ink"
                         >
                             {frrWarning === 'low'
-                                ? 'Recent result is faster than the Faster Road Racing table — paces are clamped to the fastest row and may be conservative.'
-                                : 'Recent result is slower than the Faster Road Racing table — paces are clamped to the slowest row and may be optimistic.'}
+                                ? 'Recent result is faster than the Faster Road Racing table. Paces are clamped to the fastest row and may be conservative.'
+                                : 'Recent result is slower than the Faster Road Racing table. Paces are clamped to the slowest row and may be optimistic.'}
                         </div>
                     )}
 
                     {/* ── Race Equivalents ── */}
                     {racePaces.length > 0 && (
                         <div>
-                            <div className="text-xs font-semibold text-pencil mb-2.5">
+                            <div className="text-xs font-semibold text-pencil mb-2">
                                 Race paces
                             </div>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                                {racePaces.map(({ label, paceKm, time, isGoal }) => (
+                            <div className="grid grid-cols-2 md:grid-cols-4 border border-rule bg-paper/40">
+                                {racePaces.map(({ label, paceKm, time, isGoal }, idx) => (
                                     <div
                                         key={label}
                                         className={clsx(
-                                            "border p-3 flex flex-col gap-1 transition-colors",
-                                            isGoal ? "bg-marker/5 border-marker" : "bg-card border-rule"
+                                            'p-3 flex flex-col gap-0.5 transition-colors',
+                                            idx % 2 === 1 && 'border-l border-rule',
+                                            idx >= 2 && 'border-t md:border-t-0 md:border-l border-rule',
+                                            isGoal ? 'bg-ink/[0.06]' : 'bg-transparent'
                                         )}
                                     >
-                                        <span className={clsx("text-[11px] font-bold", isGoal ? "text-marker" : "text-pencil")}>
-                                            {label} {isGoal && "★"}
+                                        <span className={clsx('text-xs font-bold', isGoal ? 'text-ink' : 'text-pencil')}>
+                                            {label} {isGoal && '★'}
                                         </span>
-                                        <span className="font-data font-bold text-lg text-ink">
+                                        <span className="font-data font-bold text-sm text-ink">
                                             {formatRacePace(paceKm)}
                                         </span>
-                                        <span className="text-[11px] text-pencil font-data">
+                                        <span className="text-xs text-pencil font-data">
                                             {formatTimeHMS(time)}
                                         </span>
                                     </div>
@@ -231,6 +228,7 @@ export const PaceChart = ({
                                 const range = paces[zone];
                                 if (!range) return null;
                                 const meta = ZONE_DETAILS[zone];
+                                const purpose = zonePurpose(zone, units);
 
                                 return (
                                     <div key={zone} className="p-3 sm:px-4 sm:grid sm:grid-cols-[200px_1fr_170px] sm:items-center sm:gap-4">
@@ -244,16 +242,16 @@ export const PaceChart = ({
                                                 <span className="font-bold text-sm text-ink whitespace-nowrap">{zone}</span>
                                             </div>
                                             {meta?.hr && <span className="block text-xs text-pencil mt-0.5 ml-4">{meta.hr}</span>}
-                                            {meta?.purpose && <p className="text-xs text-pencil mt-0.5 sm:hidden">{meta.purpose}</p>}
+                                            {purpose && <p className="text-xs text-pencil mt-0.5 sm:hidden">{purpose}</p>}
                                         </div>
                                         <div className="mt-2 sm:mt-0">
                                             <div className="h-4 bg-paper border border-rule" aria-hidden="true">
                                                 <div className="h-full bg-ink" style={{ width: ladderWidth(zone) }} />
                                             </div>
-                                            {meta?.purpose && <p className="hidden sm:block text-xs text-pencil mt-1 max-w-[68ch]">{meta.purpose}</p>}
+                                            {purpose && <p className="hidden sm:block text-xs text-pencil mt-1 max-w-[68ch]">{purpose}</p>}
                                         </div>
-                                        <div className="font-data font-bold text-base text-ink whitespace-nowrap shrink-0 sm:text-right mt-1.5 sm:mt-0">
-                                            {zone === 'Recovery' ? `> ${formatRange({ min: range.min, max: range.min })}` : formatRange(range)}
+                                        <div className="font-data font-bold text-sm text-ink whitespace-nowrap shrink-0 sm:text-right mt-1.5 sm:mt-0">
+                                            {formatZonePace(paces, zone, units, { includeUnit: true })}
                                         </div>
                                     </div>
                                 );
@@ -262,7 +260,7 @@ export const PaceChart = ({
                         {/* Axis for the ladder bars: length encodes relative speed, not a share of anything. */}
                         <div className="flex items-baseline justify-between gap-3 text-xs text-pencil mt-1.5" aria-hidden="true">
                             <span>Fastest</span>
-                            <span className="text-center">Bar length shows relative speed — longer is faster</span>
+                            <span className="text-center">Bar length shows relative speed (longer is faster)</span>
                             <span>Slowest</span>
                         </div>
                     </div>
@@ -270,12 +268,21 @@ export const PaceChart = ({
                     {/* ── Track Split Calculator ── */}
                     {trackIntervals.length > 0 && (
                         <div>
-                            <div className="text-xs font-semibold text-pencil mb-2.5">
+                            <div className="text-xs font-semibold text-pencil mb-2">
                                 Track splits at VO2 max pace
                             </div>
-                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                                {trackIntervals.map(t => (
-                                    <div key={t.distance} className="bg-paper/50 border border-rule p-2.5 text-center">
+                            <div className="grid grid-cols-2 sm:grid-cols-5 border border-rule bg-paper/40">
+                                {trackIntervals.map((t, idx) => (
+                                    <div
+                                        key={t.distance}
+                                        className={clsx(
+                                            'p-2.5 text-center',
+                                            idx % 2 === 1 && 'border-l border-rule',
+                                            idx >= 2 && 'border-t sm:border-t-0 border-rule',
+                                            idx === trackIntervals.length - 1 && trackIntervals.length % 2 === 1 && 'col-span-2 sm:col-span-1',
+                                            idx > 0 && 'sm:border-l sm:border-rule',
+                                        )}
+                                    >
                                         <div className="text-xs text-pencil font-bold">{t.distance}</div>
                                         <div className="font-data tabular-nums text-sm font-bold text-ink mt-0.5">{t.time}</div>
                                     </div>

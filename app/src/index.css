@@ -2,7 +2,6 @@
 @import '@fontsource/barlow-condensed/500.css';
 @import '@fontsource/barlow-condensed/600.css';
 @import '@fontsource/barlow-condensed/700.css';
-@import '@fontsource-variable/spline-sans-mono';
 
 @tailwind base;
 @tailwind components;
@@ -10,7 +9,7 @@
 
 @layer base {
     :root {
-        --font-data: 'Spline Sans Mono Variable', 'Spline Sans Mono', ui-monospace, monospace;
+        --font-data: 'Inter Variable', 'Inter', system-ui, sans-serif;
         /* Carbonless grey ground, near-black ink, red-pencil accent (from palette variant C). */
         --paper: 238 237 234;
         --card: 248 247 245;
@@ -64,12 +63,11 @@
     }
 
     /*
-     * Type discipline (typography cleanup):
-     * - Barlow Condensed (font-display): headlines/numerals only.
-     * - Inter (font-sans): all labels, body, buttons, meta.
-     * - Spline Sans Mono (font-data): NUMBERS ONLY — paces, times, dates,
-     *   volumes. If a string is words, it is not mono.
-     * Secondary text floors at text-xs (12px); no 10/11px pencil text.
+     * Type discipline (2-font system):
+     * - Barlow Condensed (font-display): headlines and large numerals only.
+     * - Inter (font-sans / font-data): all body, labels, buttons, and numeric
+     *   values (with tabular-nums via .font-data).
+     * Compact metadata floors at text-xs (13px / 0.8125rem).
      */
     body {
         @apply bg-paper text-ink antialiased transition-colors duration-300;
@@ -108,6 +106,11 @@
 }
 
 @layer utilities {
+    /* Tabular numerals in Inter so paces, dates, and volumes align without a 3rd monospace font. */
+    .font-data {
+        font-variant-numeric: tabular-nums;
+    }
+
     /* Hand-held red-pen ellipse — slightly irregular, like it was drawn in one stroke. */
     .pen-circle {
         border: 2px solid rgb(var(--marker));
@@ -138,7 +141,7 @@
 .animate-slide-up {
     /* backwards (not forwards): with staggered delays, elements must hold the
        hidden first frame during the delay instead of flashing visible. */
-    animation: slide-up 0.4s ease-out backwards;
+    animation: slide-up 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes sheet-slide-up {
@@ -151,7 +154,7 @@
 }
 
 .animate-sheet-slide-up {
-    animation: sheet-slide-up 0.35s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+    animation: sheet-slide-up 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Body scroll lock when mobile drawer is open */
@@ -163,7 +166,7 @@ body.drawer-open {
 @keyframes enter {
     from {
         opacity: 0;
-        transform: scale(0.95);
+        transform: scale(0.97);
     }
 
     to {
@@ -173,7 +176,7 @@ body.drawer-open {
 }
 
 .animate-in {
-    animation: enter 0.2s ease-out forwards;
+    animation: enter 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

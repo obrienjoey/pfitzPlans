@@ -21,7 +21,11 @@ export default {
       fontFamily: {
         sans: ['"Inter Variable"', 'Inter', ...defaultTheme.fontFamily.sans],
         display: ['"Barlow Condensed"', '"Arial Narrow"', ...defaultTheme.fontFamily.sans],
-        data: ['"Spline Sans Mono Variable"', '"Spline Sans Mono"', ...defaultTheme.fontFamily.mono],
+        data: ['"Inter Variable"', 'Inter', ...defaultTheme.fontFamily.sans],
+      },
+      fontSize: {
+        // Floor compact metadata at 13px (0.8125rem) so no sub-13px text appears above the fold
+        xs: ['0.8125rem', { lineHeight: '1.35' }],
       },
     },
   },

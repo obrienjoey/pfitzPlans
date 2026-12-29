@@ -4,6 +4,7 @@ import { format, differenceInCalendarDays } from 'date-fns';
 import { usePlanStore } from '../store/usePlanStore';
 import { CalibrationForm } from './CalibrationForm';
 import { ThemeToggle } from './ThemeToggle';
+import { formatPlanShortName } from '../lib/planCatalog';
 import type { PlanInfo } from '../types';
 
 /**
@@ -15,9 +16,9 @@ import type { PlanInfo } from '../types';
 /** Compact runner shorthand so the chip never truncates mid-word. The
  *  short label is authored once in the plan YAML (`shortName:`) and carried
  *  through the generated catalog — no regex-parsing of book titles. */
-const shortPlanChip = (plan?: PlanInfo): string => {
+const shortPlanChip = (plan: PlanInfo | undefined, units: 'mi' | 'km'): string => {
     if (!plan) return 'Select Plan';
-    if (plan.shortName) return plan.shortName;
+    if (plan.shortName) return formatPlanShortName(plan, units);
     return plan.weeks ? `${plan.type} ${plan.weeks}wk` : plan.name;
 };
 
@@ -169,7 +170,7 @@ export const Header = () => {
                 <div className="flex-none px-4 py-4 border-t border-rule bg-card">
                     <button
                         onClick={() => { setIsOpen(false); setDragOffset(0); }}
-                        className="w-full py-3 bg-marker hover:bg-marker/90 active:bg-marker/80 text-paper font-bold text-sm transition-colors"
+                        className="w-full py-3 bg-ink hover:bg-ink/90 active:bg-ink/80 text-paper font-bold text-sm transition-colors"
                     >
                         Done
                     </button>
@@ -194,9 +195,9 @@ export const Header = () => {
                             <text x="16" y="21.5" textAnchor="middle" fontSize="17" fontWeight="700" fontFamily="'Barlow Condensed', sans-serif" className="text-ink" fill="currentColor">R</text>
                         </svg>
                         <div>
-                            <h1 className="font-display font-bold uppercase text-xl sm:text-2xl tracking-wide text-ink leading-none">
+                            <span className="block font-display font-bold uppercase text-xl sm:text-2xl tracking-wide text-ink leading-none">
                                 RacePlans
-                            </h1>
+                            </span>
                             <p className="text-xs text-pencil hidden sm:block">
                                 Interactive training log
                             </p>
@@ -211,17 +212,16 @@ export const Header = () => {
                             aria-expanded={isOpen}
                             aria-label={`Open plan settings. Race: ${formattedRaceDate}${countdownLabel ? `, ${countdownLabel}` : ''}. Plan: ${planInfo ? planInfo.name : 'none selected'}. ${raceInput ? `Recent result ${raceInput.distance} ${raceInput.time}` : 'No recent result entered'}`}
                             title={planInfo ? planInfo.name : 'Select plan'}
-                            className={`group relative flex items-center gap-2 sm:gap-3 px-3 py-2 sm:px-3.5 border transition-all duration-200 text-left bg-card min-w-0 max-w-[calc(100vw-8rem)] sm:max-w-full overflow-hidden ${
+                            className={`group relative flex items-center gap-2 sm:gap-3 px-3 py-2 sm:px-3.5 border transition-[border-color,background-color,box-shadow] duration-200 text-left bg-card min-w-0 max-w-[calc(100vw-8rem)] sm:max-w-full overflow-hidden ${
                                 isOpen
-                                    ? 'border-marker ring-2 ring-marker/30 shadow-md'
+                                    ? 'border-ink ring-2 ring-ink/20 shadow-md'
                                     : 'border-rule hover:border-pencil/80 hover:bg-ink/[0.02]'
                             }`}
                         >
-                            <div className="w-2 h-2 rounded-full bg-marker shrink-0" aria-hidden="true" />
                             {/* Race date + countdown lead (the glanceable runner fact);
                                 plan/result are secondary and yield on small screens. */}
                             <div className="flex flex-row items-center gap-2 min-w-0 overflow-hidden">
-                                <span className={`font-data font-bold text-xs whitespace-nowrap ${raceDate ? 'text-marker' : 'text-ink'}`}>
+                                <span className="font-data font-bold text-xs whitespace-nowrap text-ink">
                                     {formattedRaceDate}
                                 </span>
                                 {countdownLabel && (
@@ -231,16 +231,16 @@ export const Header = () => {
                                 )}
                                 <span className="hidden md:inline-flex items-center gap-2 border-l border-rule pl-2.5 min-w-0">
                                     <span className="font-data text-xs text-pencil whitespace-nowrap truncate">
-                                        {shortPlanChip(planInfo)}
+                                        {shortPlanChip(planInfo, units)}
                                     </span>
                                     {raceInput && (
-                                        <span className="font-data text-xs text-pencil whitespace-nowrap">
+                                        <span className="font-data text-xs text-pencil whitespace-nowrap border-l border-rule pl-2">
                                             {raceInput.distance} {shortTime(raceInput.time)}
                                         </span>
                                     )}
                                 </span>
                             </div>
-                            <span className={`text-xs text-pencil transition-transform duration-200 ml-1 shrink-0 ${isOpen ? 'rotate-180 text-marker' : 'group-hover:text-ink'}`} aria-hidden="true">
+                            <span className={`text-xs text-pencil transition-transform duration-200 ml-1 shrink-0 ${isOpen ? 'rotate-180 text-ink' : 'group-hover:text-ink'}`} aria-hidden="true">
                                 ▾
                             </span>
                         </button>
@@ -283,7 +283,7 @@ export const Header = () => {
                                 <div className="mt-5 pt-3 border-t border-rule flex justify-end">
                                     <button
                                         onClick={() => setIsOpen(false)}
-                                        className="px-4 py-3 bg-marker hover:bg-marker/90 text-paper font-bold text-sm transition-colors min-h-[44px]"
+                                        className="px-4 py-3 bg-ink hover:bg-ink/90 text-paper font-bold text-sm transition-colors min-h-[44px]"
                                     >
                                         Done
                                     </button>

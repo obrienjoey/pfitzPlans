@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { PlanInfo } from '../types';
 import { usePlanStore } from '../store/usePlanStore';
-import { planFitsBase, structuredMeta } from '../lib/planCatalog';
+import { planFitsBase, structuredMeta, formatPlanShortName } from '../lib/planCatalog';
 import clsx from 'clsx';
 
 /** Plan descriptions arrive as '"Title" from "Book" by Author' — drop the quote marks. */
@@ -30,27 +30,46 @@ const summarize = (text: string | undefined): string => {
     return first.length > 140 ? `${first.slice(0, 137).trim()}…` : first;
 };
 
-const BASE_OPTIONS: Array<{ label: string; value: number }> = [
-    { label: 'Under 20', value: 15 },
-    { label: '20s', value: 25 },
-    { label: '30s', value: 35 },
-    { label: '40s', value: 45 },
-    { label: '50s', value: 55 },
-    { label: '60+', value: 65 },
+const BASE_OPTIONS: Array<{ miLabel: string; kmLabel: string; value: number }> = [
+    { miLabel: 'Under 20 mi/wk', kmLabel: 'Under 30 km/wk', value: 15 },
+    { miLabel: '20s mi/wk', kmLabel: '30–50 km/wk', value: 25 },
+    { miLabel: '30s mi/wk', kmLabel: '50–65 km/wk', value: 35 },
+    { miLabel: '40s mi/wk', kmLabel: '65–80 km/wk', value: 45 },
+    { miLabel: '50s mi/wk', kmLabel: '80–95 km/wk', value: 55 },
+    { miLabel: '60+ mi/wk', kmLabel: '95+ km/wk', value: 65 },
 ];
 
-export const PlanSelector = ({ selectedId, onSelect }: { selectedId: string, onSelect: (id: string) => void }) => {
-    const { availablePlans } = usePlanStore();
-    const [baseMi, setBaseMi] = useState<number | null>(null);
+interface PlanSelectorProps {
+    selectedId: string;
+    onSelect: (id: string) => void;
+    /** Controlled base mileage (landing rail reads it for its fit warning);
+     *  omit to keep the selector's own internal state. */
+    baseMi?: number | null;
+    onBaseMiChange?: (value: number | null) => void;
+}
 
-    // Group by type
+/**
+ * The one plan chooser: a ruled-ledger list grouped by race distance.
+ * Compact rows (not cards) so every plan's load can be scanned against the
+ * runner's base without a page of boxes; selection is ink, never marker red
+ * (red is reserved for the coach's-pen annotations — see index.css).
+ */
+export const PlanSelector = ({ selectedId, onSelect, baseMi: controlledBase, onBaseMiChange }: PlanSelectorProps) => {
+    const availablePlans = usePlanStore((s) => s.availablePlans);
+    const units = usePlanStore((s) => s.units);
+    const [internalBase, setInternalBase] = useState<number | null>(null);
+    const baseMi = controlledBase !== undefined ? controlledBase : internalBase;
+    const setBaseMi = (next: number | null) => {
+        if (onBaseMiChange) onBaseMiChange(next);
+        else setInternalBase(next);
+    };
+
     const groupedPlans = availablePlans.reduce((acc, plan) => {
         if (!acc[plan.type]) acc[plan.type] = [];
         acc[plan.type].push(plan);
         return acc;
     }, {} as Record<string, PlanInfo[]>);
 
-    // Order groups by race distance
     const typeOrder = ['5K', '10K', 'Half Marathon', 'Marathon'];
     const sortedEntries = Object.entries(groupedPlans).sort(
         ([a], [b]) => (typeOrder.indexOf(a) ?? 99) - (typeOrder.indexOf(b) ?? 99)
@@ -59,30 +78,38 @@ export const PlanSelector = ({ selectedId, onSelect }: { selectedId: string, onS
     const hasStructuredMeta = availablePlans.some((p) => p.startingMi != null && p.peakMi != null);
 
     return (
-        <div className="space-y-8 w-full mb-10">
+        <div className="space-y-7 w-full">
             {hasStructuredMeta && (
                 <div className="border border-rule bg-card px-4 py-4 sm:px-5">
                     <p id="plan-base-label" className="text-sm font-semibold text-ink">
                         Your current weekly mileage
                     </p>
                     <p className="text-xs text-pencil mt-0.5">
-                        Optional — plans that start at or below your base are marked “Fits your base”.
+                        Optional. Plans that start at or below your base are marked “Fits your base”.
                     </p>
-                    <div role="group" aria-labelledby="plan-base-label" className="flex flex-wrap gap-2 mt-3">
-                        {BASE_OPTIONS.map(({ label, value }) => (
+                    <div
+                        role="group"
+                        aria-labelledby="plan-base-label"
+                        className="grid grid-cols-2 sm:grid-cols-3 border border-rule bg-paper mt-3"
+                    >
+                        {BASE_OPTIONS.map(({ miLabel, kmLabel, value }, idx) => (
                             <button
                                 key={value}
                                 type="button"
                                 aria-pressed={baseMi === value}
-                                onClick={() => setBaseMi((prev) => (prev === value ? null : value))}
+                                onClick={() => setBaseMi(baseMi === value ? null : value)}
                                 className={clsx(
-                                    'px-3 py-2 min-h-[44px] text-xs font-bold border transition-colors',
+                                    'px-3 py-2 min-h-[44px] text-xs font-semibold transition-colors whitespace-nowrap',
+                                    idx % 2 === 1 && 'border-l border-rule',
+                                    idx >= 2 && 'border-t border-rule',
+                                    idx % 3 === 0 ? 'sm:border-l-0' : 'sm:border-l sm:border-rule',
+                                    idx < 3 ? 'sm:border-t-0' : 'sm:border-t sm:border-rule',
                                     baseMi === value
-                                        ? 'bg-ink text-paper border-ink'
-                                        : 'bg-paper text-pencil border-rule hover:border-pencil hover:text-ink'
+                                        ? 'bg-ink text-paper font-bold'
+                                        : 'bg-paper text-pencil hover:bg-ink/[0.04] hover:text-ink'
                                 )}
                             >
-                                {label} mi/wk
+                                {units === 'km' ? kmLabel : miLabel}
                             </button>
                         ))}
                     </div>
@@ -90,9 +117,9 @@ export const PlanSelector = ({ selectedId, onSelect }: { selectedId: string, onS
             )}
 
             {sortedEntries.map(([type, plans]) => (
-                <section key={type} className="space-y-3">
-                    <h3 className="font-display font-semibold text-2xl text-ink">{type}</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <section key={type} className="space-y-2">
+                    <h3 className="font-display font-semibold text-xl text-ink">{type}</h3>
+                    <div className="border border-rule bg-card divide-y divide-rule">
                         {plans.map(plan => {
                             const isSelected = selectedId === plan.id;
                             const fits = planFitsBase(plan, baseMi);
@@ -104,29 +131,36 @@ export const PlanSelector = ({ selectedId, onSelect }: { selectedId: string, onS
                                     aria-label={plan.name}
                                     data-testid={`plan-card-${plan.id}`}
                                     className={clsx(
-                                        "p-4 sm:p-5 border text-left transition-colors group flex flex-col justify-between h-full min-h-[112px] bg-card",
+                                        'w-full px-3 sm:px-4 py-2.5 min-h-[56px] flex items-center gap-3 text-left transition-colors',
                                         isSelected
-                                            ? 'border-marker ring-1 ring-marker/40 shadow-[inset_3px_0_0_rgb(var(--marker))]'
-                                            : 'border-rule hover:border-pencil/60'
+                                            ? 'bg-ink/[0.04] shadow-[inset_3px_0_0_rgb(var(--ink))]'
+                                            : 'hover:bg-ink/[0.02]'
                                     )}
                                 >
-                                    <div>
-                                        <div className="flex items-baseline justify-between gap-2">
-                                            <span className="font-display font-semibold text-xl leading-tight min-w-0">{plan.shortName ?? plan.name}</span>
-                                            {isSelected && (
-                                                <span aria-hidden="true" className="flex-shrink-0 text-marker text-sm font-bold">✓</span>
-                                            )}
-                                        </div>
-                                        <p className="text-xs text-pencil mt-1 leading-relaxed line-clamp-2">
-                                            {summarize(plan.description)}
-                                        </p>
-                                        {fits && (
-                                            <p className="text-xs font-bold text-marker mt-2">✓ Fits your base</p>
+                                    <span
+                                        aria-hidden="true"
+                                        className={clsx(
+                                            'w-4 h-4 flex-none border flex items-center justify-center text-xs leading-none font-bold',
+                                            isSelected ? 'bg-ink text-paper border-ink' : 'border-pencil/50 text-transparent'
                                         )}
-                                    </div>
-                                    <div className="text-xs font-semibold text-pencil mt-3">
-                                        {structuredMeta(plan)}
-                                    </div>
+                                    >
+                                        ✓
+                                    </span>
+                                    <span className="flex-1 min-w-0">
+                                        <span className="block font-display font-semibold text-xl leading-tight truncate">
+                                            {formatPlanShortName(plan, units)}
+                                        </span>
+                                        <span className="block text-xs text-pencil mt-0.5">
+                                            <span className="font-data">{structuredMeta(plan, units)}</span>
+                                            <span className="hidden sm:inline"> · {summarize(plan.description)}</span>
+                                        </span>
+                                    </span>
+                                    {fits && (
+                                        <span className="flex-none text-xs font-bold text-ink underline decoration-double underline-offset-4">
+                                            ✓ Fits your base
+                                        </span>
+                                    )}
+                                    {isSelected && !fits && <span className="flex-none text-xs font-bold text-ink">Selected</span>}
                                 </button>
                             );
                         })}
